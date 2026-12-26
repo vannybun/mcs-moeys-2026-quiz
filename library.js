@@ -5,8 +5,7 @@ window.STUDY_LIBRARY = {
     { id: "c1", name: "ច្បាប់ & គោលនយោបាយ", full: "០១_ច្បាប់ គោលនយោបាយ និងស្តង់ដាវិជ្ជាជីវៈ", color: "#8b5cf6", folderId: "1AefleOTcrsRhoUcvOyR1-zWez4E4gdpt" },
     { id: "c2", name: "គរុកោសល្យ & សាលារៀន", full: "០២_គរុកោសល្យ ចិត្តវិទ្យា និងស្តង់ដាសាលារៀន", color: "#10b981", folderId: "1IigvOBNd69k6Wi6fiSS6XNQKqH2pU2b-" },
     { id: "c3", name: "វិធីសាស្ត្របង្រៀន", full: "០៣_វិធីសាស្ត្របង្រៀន និងសម្ភារៈឧបទ្ទេស", color: "#0ea5e9", folderId: "1NehHFRuoO-bLsEL6Ed-LOHjMWJt4nvI6" },
-    { id: "c4", name: "សៀវភៅសិក្សាគោល & ជំនួយ", full: "០៤_សៀវភៅសិក្សាគោល សៀវភៅជំនួយ និងណែនាំគ្រូ", color: "#f59e0b", folderId: "1vWbVvLdx18L2hjS0zEu70fYpnGM2Fn8F" },
-    { id: "c5", name: "កម្រងវិញ្ញាសា & QCM", full: "០៥_កម្រងវិញ្ញាសា និងសំណួរពហុចម្លើយ (QCM)", color: "#ef4444", folderId: "1PLCqURb97W9Ymr6XxyMphTKJDB_ofbfm" }
+    { id: "c4", name: "សៀវភៅសិក្សាគោល & ជំនួយ", full: "០៤_សៀវភៅសិក្សាគោល សៀវភៅជំនួយ និងណែនាំគ្រូ", color: "#f59e0b", folderId: "1vWbVvLdx18L2hjS0zEu70fYpnGM2Fn8F" }
   ],
   books: [
     // 01
@@ -48,11 +47,6 @@ window.STUDY_LIBRARY = {
     { cat: "c4", title: "សៀវភៅជំនួយភាសាខ្មែរ ថ្នាក់ទី៣ (២០២៤)", size: "8.3 MB", id: "1qMkjAVV8mPI-zQ8J3ly14h0hSoCshBFS" },
     { cat: "c4", title: "សៀវភៅហ្វឹកហាត់កិច្ចការផ្ទះ ភាសាខ្មែរ ថ្នាក់ទី៣ (២០២៤)", size: "15.5 MB", id: "1cO15gNBIAsdOC6AqqrmLWF-Dr13s_HIf" },
     { cat: "c4", title: "សៀវភៅសិក្សាគោល ភាសាខ្មែរ ថ្នាក់ទី៦", size: "31.9 MB", id: "11E5E0ig6nN0kM12j8Cfa82I8XziHLmYY" },
-    { cat: "c4", title: "សៀវភៅសិក្សាគោល គណិតវិទ្យា ថ្នាក់ទី៦", size: "20.5 MB", id: "1LPvF8zTe8tdGbeXK3WBmA4o-s7f66fy7" },
-    // 05
-    { cat: "c5", title: "QCM ព្រះរាជក្រឹត្យស្តីពីលក្ខន្តិកៈនៃអង្គគ្រូបង្រៀន ២០២៦", size: "100 KB", id: "1S-Bb7oenqwbtd-Py7-sHbi9_GdMy0Rk9" },
-    { cat: "c5", title: "QCM ក្រមសីលធម៌វិជ្ជាជីវៈគ្រូបង្រៀន ២០២៦", size: "112 KB", id: "1d-7GzD9IfPSHgFk7Vc_zPdgsLQd5ECB7" },
-    { cat: "c5", title: "កម្រងវិញ្ញាសា និងចម្លើយប្រឡងគ្រូ មត្តេយ្យ បឋម មធ្យម ២០២០", size: "12.2 MB", id: "11FhRje6siwTRYVpExYH35ACxUxw3bytq" },
-    { cat: "c5", title: "កម្រងវិញ្ញាសាគណិតវិទ្យា ថ្នាក់ទី៦", size: "10.9 MB", id: "1hbrvJMyqipLNSGXo9IlmoMLXnRCLn-l5" }
+    { cat: "c4", title: "សៀវភៅសិក្សាគោល គណិតវិទ្យា ថ្នាក់ទី៦", size: "20.5 MB", id: "1LPvF8zTe8tdGbeXK3WBmA4o-s7f66fy7" }
   ]
 };
