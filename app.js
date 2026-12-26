@@ -487,6 +487,31 @@
 
       ${statusHtml}
 
+      <div class="pricing-grid">
+        <div class="price-card">
+          <span class="badge badge-neutral">កញ្ចប់ស្តង់ដា</span>
+          <div class="price-amount">$5</div>
+          <div class="price-period">ក្នុងរយៈពេល <strong>១ ឆ្នាំ</strong> (៣៦៥ ថ្ងៃ)</div>
+          <ul class="price-list">
+            <li><span class="ck">✓</span><span>ប្រើបានពេញ ១ ឆ្នាំលើគ្រប់ឧបករណ៍</span></li>
+            <li><span class="ck">✓</span><span>ឃ្លាំងសំណួរ QCM ពិត <strong>២,១០០+ សំណួរ</strong></span></li>
+            <li><span class="ck">✓</span><span>សេចក្ដីពន្យល់ & លំនាំធ្វើគណិតវិទ្យាងាយយល់</span></li>
+            <li><span class="ck">✓</span><span>ប្រវត្តិតេស្តឯកជនផ្ទាល់ខ្លួន</span></li>
+          </ul>
+        </div>
+        <div class="price-card featured">
+          <span class="badge badge-primary">⭐ ណែនាំពិសេស</span>
+          <div class="price-amount">$10</div>
+          <div class="price-period">រៀនបាន <strong>ឥតកំណត់</strong> (Lifetime)</div>
+          <ul class="price-list">
+            <li><span class="ck">✓</span><span><strong>រៀនបានឥតកំណត់រយៈពេល</strong> បង់តែម្ដងគត់</span></li>
+            <li><span class="ck">✓</span><span><strong>ទទួលសំណួរថ្មីៗបន្ថែមទៀត</strong> ជារៀងរាល់ពេលកម្មវិធី Update</span></li>
+            <li><span class="ck">✓</span><span>ប្រើបានគ្រប់មុខវិជ្ជា & កម្រិតជម្រុះពិបាក</span></li>
+            <li><span class="ck">✓</span><span>សេចក្ដីពន្យល់, លំនាំធ្វើគណិត & ប្រវត្តិតេស្តឯកជន</span></li>
+          </ul>
+        </div>
+      </div>
+
       <div class="contact-grid">
         <div>
           <div class="card" style="margin-bottom:1.15rem;">
