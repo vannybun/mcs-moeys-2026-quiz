@@ -553,6 +553,58 @@
     `;
   }
 
+  function formatDaysLeftText(user) {
+    if (!user) return "";
+    if (user.isExpired) return "ផុតកំណត់";
+    if (!user.expiresAt || user.daysLeft === null || user.daysLeft === undefined) return "មិនកំណត់";
+    const d = Math.max(0, Number(user.daysLeft));
+    return `នៅសល់ ${d} ថ្ងៃ`;
+  }
+
+  function daysPillClass(user) {
+    if (!user) return "ok";
+    if (user.isExpired) return "expired";
+    if (user.daysLeft !== null && user.daysLeft !== undefined && user.daysLeft <= 3) return "warn";
+    return "ok";
+  }
+
+  function renderGlobalDaysBar() {
+    let bar = $("#globalDaysBar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "globalDaysBar";
+      const main = document.querySelector("main.container");
+      if (main) main.prepend(bar);
+    }
+    if (!state.user || state.view === "contact" || state.view === "quiz") {
+      bar.innerHTML = "";
+      return;
+    }
+    const u = state.user;
+    if (u.isExpired) {
+      bar.innerHTML = `
+        <div class="expiry-banner expired">
+          <div><strong>⚠ គណនី @${esc(u.username)} ផុតកំណត់ប្រើប្រាស់ហើយ</strong> (${esc(u.expiresAt)})</div>
+          <button class="btn btn-primary btn-sm" id="barRenewBtn">បន្តគណនីឥឡូវ →</button>
+        </div>`;
+    } else if (u.expiresAt && u.daysLeft !== null && u.daysLeft !== undefined) {
+      const cls = u.daysLeft <= 3 ? "warn" : "ok";
+      bar.innerHTML = `
+        <div class="expiry-banner ${cls}">
+          <div>${u.daysLeft <= 3 ? "⏳" : "✓"} រយៈពេលប្រើប្រាស់គណនី <strong>@${esc(u.username)}</strong>៖ <strong>នៅសល់ ${Math.max(0, u.daysLeft)} ថ្ងៃ</strong> (ផុតកំណត់៖ ${esc(u.expiresAt)})</div>
+          <button class="btn btn-secondary btn-sm" id="barRenewBtn">បន្តគណនី</button>
+        </div>`;
+    } else {
+      bar.innerHTML = `
+        <div class="expiry-banner ok">
+          <div>✓ រយៈពេលប្រើប្រាស់គណនី <strong>@${esc(u.username)}</strong>៖ <strong>មិនកំណត់</strong></div>
+          <span class="badge badge-success">សកម្ម</span>
+        </div>`;
+    }
+    const rb = $("#barRenewBtn");
+    if (rb) rb.addEventListener("click", () => navigate("contact"));
+  }
+
   // ---------- Navigation ----------
   function navigate(view) {
     if (view !== "quiz" && state.timerId) {
@@ -568,6 +620,8 @@
     $$(".nav-btn, .mnav-btn").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.nav === navTarget);
     });
+
+    renderGlobalDaysBar();
 
     if (view === "contact") {
       renderContact();
@@ -598,16 +652,19 @@
       return;
     }
     const initial = (state.user.name || state.user.username || "U").trim().charAt(0).toUpperCase();
+    const dText = formatDaysLeftText(state.user);
+    const dCls = daysPillClass(state.user);
     area.innerHTML = `
       <div class="user-chip-wrap">
         <button class="user-chip" id="userChipBtn">
           <span class="avatar">${esc(initial)}</span>
           <span class="user-name">${esc(state.user.name)}</span>
+          <span class="days-pill ${dCls}">${esc(dText)}</span>
         </button>
         <div class="user-menu hidden" id="userMenu">
           <div class="user-menu-head">
             <div class="user-menu-name">${esc(state.user.name)}</div>
-            <div class="user-menu-sub">@${esc(state.user.username)} • ${state.user.isExpired ? "ផុតកំណត់" : (state.user.expiresAt ? `ដល់ ${esc(state.user.expiresAt)}` : "គ្មានកំណត់")}</div>
+            <div class="user-menu-sub">@${esc(state.user.username)} • <strong>${esc(dText)}</strong></div>
           </div>
           ${hasPerm("history") ? `<button class="menu-item" id="menuGoHistory">${ICONS.check}<span>ប្រវត្តិតេស្តរបស់ខ្ញុំ</span></button>` : ""}
           <button class="menu-item" id="menuGoContact">${ICONS.clock}<span>បន្តសុពលភាពគណនី</span></button>
@@ -780,6 +837,10 @@
       }
       const salt = Math.random().toString(36).slice(2) + Date.now().toString(36);
       const hash = await hashPassword(password, salt);
+      const trialDateObj = new Date();
+      trialDateObj.setDate(trialDateObj.getDate() + 2);
+      const pad2 = (n) => String(n).padStart(2, "0");
+      const trialIso = `${trialDateObj.getFullYear()}-${pad2(trialDateObj.getMonth() + 1)}-${pad2(trialDateObj.getDate())}`;
       const newUser = {
         id: "u_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7),
         name,
@@ -787,6 +848,9 @@
         target,
         salt,
         hash,
+        expiresAt: trialIso,
+        isExpired: false,
+        daysLeft: 2,
         createdAt: new Date().toISOString(),
       };
       users.push(newUser);
