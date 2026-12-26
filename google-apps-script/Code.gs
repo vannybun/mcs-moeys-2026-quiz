@@ -15,6 +15,14 @@
 const SHEET_USERS = "Users";
 const SHEET_HISTORY = "History";
 const SHEET_SESSIONS = "Sessions";
+const ALL_PERMS = ["guide", "lessons", "tests", "history"];
+
+function parsePerms(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return ALL_PERMS.slice();
+  const list = s.split(",").map(x => x.trim().toLowerCase()).filter(x => ALL_PERMS.indexOf(x) !== -1);
+  return list;
+}
 
 function getOrCreateSheets() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -22,9 +30,11 @@ function getOrCreateSheets() {
   let users = ss.getSheetByName(SHEET_USERS);
   if (!users) {
     users = ss.insertSheet(SHEET_USERS);
-    users.appendRow(["userId", "name", "username", "passwordHash", "salt", "target", "status", "createdAt", "lastLoginAt"]);
+    users.appendRow(["userId", "name", "username", "passwordHash", "salt", "target", "status", "createdAt", "lastLoginAt", "permissions"]);
     users.setFrozenRows(1);
-    users.getRange("A1:I1").setFontWeight("bold").setBackground("#4f46e5").setFontColor("#ffffff");
+    users.getRange("A1:J1").setFontWeight("bold").setBackground("#4f46e5").setFontColor("#ffffff");
+  } else if (String(users.getRange(1, 10).getValue() || "").trim() === "") {
+    users.getRange(1, 10).setValue("permissions").setFontWeight("bold").setBackground("#4f46e5").setFontColor("#ffffff");
   }
 
   let history = ss.getSheetByName(SHEET_HISTORY);
@@ -110,13 +120,14 @@ function doPost(e) {
       const hash = sha256Hex(salt + "::" + password + "::mcs2026");
       const now = new Date().toISOString();
 
-      users.appendRow([userId, name, username, hash, salt, target, "active", now, now]);
+      const defaultPerms = ALL_PERMS.join(",");
+      users.appendRow([userId, name, username, hash, salt, target, "active", now, now, defaultPerms]);
       const token = createSession(sessions, userId);
 
       return jsonOut({
         ok: true,
         token,
-        user: { id: userId, name, username, target }
+        user: { id: userId, name, username, target, permissions: ALL_PERMS.slice() }
       });
     }
 
@@ -138,6 +149,7 @@ function doPost(e) {
             return jsonOut({ ok: false, error: "ពាក្យសម្ងាត់មិនត្រឹមត្រូវទេ។" });
           }
           const userId = String(uRows[i][0]);
+          const perms = parsePerms(uRows[i][9]);
           users.getRange(i + 1, 9).setValue(new Date().toISOString());
           const token = createSession(sessions, userId);
           return jsonOut({
@@ -147,7 +159,8 @@ function doPost(e) {
               id: userId,
               name: String(uRows[i][1]),
               username: String(uRows[i][2]),
-              target: String(uRows[i][5] || "")
+              target: String(uRows[i][5] || ""),
+              permissions: perms
             }
           });
         }
@@ -161,7 +174,37 @@ function doPost(e) {
       return jsonOut({ ok: false, error: "សម័យចូលគណនីផុតកំណត់ សូមចូលគណនីម្ដងទៀត។", authError: true });
     }
 
+    // Load latest status & permissions for this owner
+    let ownerRow = null;
+    const uAll = users.getDataRange().getValues();
+    for (let i = 1; i < uAll.length; i++) {
+      if (String(uAll[i][0]) === ownerId) {
+        ownerRow = uAll[i];
+        break;
+      }
+    }
+    if (!ownerRow || String(ownerRow[6] || "active").toLowerCase() !== "active") {
+      return jsonOut({ ok: false, error: "គណនីនេះត្រូវបានផ្អាក ឬលុបចេញហើយ។", authError: true });
+    }
+    const ownerPerms = parsePerms(ownerRow[9]);
+
+    if (action === "getMe") {
+      return jsonOut({
+        ok: true,
+        user: {
+          id: ownerId,
+          name: String(ownerRow[1]),
+          username: String(ownerRow[2]),
+          target: String(ownerRow[5] || ""),
+          permissions: ownerPerms
+        }
+      });
+    }
+
     if (action === "getHistory") {
+      if (ownerPerms.indexOf("history") === -1 && ownerPerms.indexOf("tests") === -1) {
+        return jsonOut({ ok: false, error: "គណនីរបស់អ្នកមិនមានសិទ្ធិមើលប្រវត្តិតេស្តទេ។", noPermission: true });
+      }
       const hRows = history.getDataRange().getValues();
       const list = [];
       for (let i = hRows.length - 1; i >= 1; i--) {
@@ -185,6 +228,9 @@ function doPost(e) {
     }
 
     if (action === "saveHistory") {
+      if (ownerPerms.indexOf("tests") === -1) {
+        return jsonOut({ ok: false, error: "គណនីរបស់អ្នកមិនមានសិទ្ធិធ្វើតេស្តទេ។", noPermission: true });
+      }
       const r = body.record || {};
       history.appendRow([
         String(r.id || newId("att")),
@@ -202,6 +248,9 @@ function doPost(e) {
     }
 
     if (action === "clearHistory") {
+      if (ownerPerms.indexOf("history") === -1) {
+        return jsonOut({ ok: false, error: "គណនីរបស់អ្នកមិនមានសិទ្ធិលុបប្រវត្តិតេស្តទេ។", noPermission: true });
+      }
       const hRows = history.getDataRange().getValues();
       for (let i = hRows.length - 1; i >= 1; i--) {
         if (String(hRows[i][1]) === ownerId) {
