@@ -252,6 +252,7 @@
     lessons: "២. មេរៀន",
     tests: "៣. ប្រភេទតេស្ត",
     history: "៤. ប្រវត្តិតេស្ត",
+    contact: "បន្តគណនី / ទំនាក់ទំនង",
   };
 
   function getUserPerms() {
@@ -260,15 +261,22 @@
     return state.user.permissions.filter((p) => ALL_SECTIONS.includes(p));
   }
 
+  function isUserExpired() {
+    return !!(state.user && state.user.isExpired);
+  }
+
   function hasPerm(section) {
+    if (section === "contact") return true; // តែងតែអាចមើលទំព័រទំនាក់ទំនងបន្តគណនីបាន
     if (!state.user) return true;
+    if (isUserExpired()) return false;
     const key = section === "quiz" ? "tests" : section;
     return getUserPerms().includes(key);
   }
 
   function firstAllowedSection() {
+    if (isUserExpired()) return "contact";
     const p = getUserPerms();
-    return p.length ? p[0] : null;
+    return p.length ? p[0] : "contact";
   }
 
   function applyNavPermissions() {
@@ -289,6 +297,9 @@
         username: user.username,
         target: user.target,
         permissions: perms,
+        expiresAt: user.expiresAt || "",
+        isExpired: !!user.isExpired,
+        daysLeft: user.daysLeft !== undefined ? user.daysLeft : null,
         token: token || user.token || null,
       };
       localStorage.setItem(KEYS.SESSION, JSON.stringify(sess));
@@ -411,6 +422,10 @@
     const allowed = firstAllowedSection();
     const targetEl = $(`#view-${view}`);
     if (!targetEl) return;
+    if (isUserExpired()) {
+      navigate("contact");
+      return;
+    }
     targetEl.innerHTML = `
       <div class="card lock-card">
         <div class="lock-icon" style="background:var(--danger-soft); color:var(--danger);">${ICONS.lock}</div>
@@ -421,6 +436,121 @@
     `;
     const btn = $("#goAllowedBtn");
     if (btn) btn.addEventListener("click", () => navigate(allowed));
+  }
+
+  // ---------- 5. VIEW: CONTACT & RENEW ACCOUNT ----------
+  function renderContact() {
+    const u = state.user;
+    let statusHtml = "";
+    if (u) {
+      if (u.isExpired) {
+        statusHtml = `
+          <div class="expiry-banner expired">
+            <div>
+              <strong>⚠ គណនី @${esc(u.username)} បានផុតកំណត់ប្រើប្រាស់ហើយ</strong>
+              <div style="font-size:0.84rem; opacity:0.9;">ថ្ងៃផុតកំណត់៖ <strong>${esc(u.expiresAt)}</strong> — សូមទូទាត់ KHQR និងផ្ញើវិក្កយបត្រតាម Telegram ដើម្បីបន្តសុពលភាព។</div>
+            </div>
+            <span class="badge badge-danger">ផុតកំណត់</span>
+          </div>
+        `;
+      } else if (u.expiresAt) {
+        const soon = u.daysLeft !== null && u.daysLeft <= 7;
+        statusHtml = `
+          <div class="expiry-banner ${soon ? "warn" : ""}" style="${!soon ? "background:var(--success-soft); border:1px solid rgba(16,185,129,0.3); color:#047857;" : ""}">
+            <div>
+              <strong>✓ គណនី @${esc(u.username)} កំពុងសកម្ម</strong>
+              <div style="font-size:0.84rem;">ថ្ងៃផុតកំណត់៖ <strong>${esc(u.expiresAt)}</strong> (នៅសល់ <strong>${Math.max(0, u.daysLeft || 0)} ថ្ងៃ</strong>)</div>
+            </div>
+            <span class="badge ${soon ? "badge-warning" : "badge-success"}">${soon ? "ជិតផុតកំណត់" : "សកម្ម"}</span>
+          </div>
+        `;
+      } else {
+        statusHtml = `
+          <div class="expiry-banner" style="background:var(--primary-soft); border:1px solid rgba(79,70,229,0.25); color:var(--primary);">
+            <div>
+              <strong>✓ គណនី @${esc(u.username)} កំពុងសកម្ម</strong>
+              <div style="font-size:0.84rem;">រយៈពេលប្រើប្រាស់៖ <strong>គ្មានកំណត់</strong></div>
+            </div>
+            <span class="badge badge-primary">សកម្ម</span>
+          </div>
+        `;
+      }
+    }
+
+    $("#view-contact").innerHTML = `
+      <div class="section-head">
+        <div>
+          <h2>ទំនាក់ទំនង និងបន្តសុពលភាពគណនី</h2>
+          <p>ស្កេន KHQR អេស៊ីលីដា រួចផ្ញើវិក្កយបត្រមកអ្នកគ្រប់គ្រង ដើម្បីបើក ឬបន្តរយៈពេលប្រើប្រាស់</p>
+        </div>
+      </div>
+
+      ${statusHtml}
+
+      <div class="contact-grid">
+        <div>
+          <div class="card" style="margin-bottom:1.15rem;">
+            <h3 style="margin-bottom:0.85rem;">ព័ត៌មានទំនាក់ទំនងផ្ទាល់</h3>
+
+            <div class="contact-item">
+              <div class="contact-item-left">
+                <div class="contact-icon" style="background:#0088cc;">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 0 0-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/></svg>
+                </div>
+                <div>
+                  <div style="font-weight:700; font-size:0.95rem;">Telegram</div>
+                  <div style="font-size:0.86rem; color:var(--text-muted);">@bunvanny</div>
+                </div>
+              </div>
+              <a href="https://t.me/bunvanny" target="_blank" rel="noopener" class="btn btn-primary btn-sm">ផ្ញើសារ Telegram →</a>
+            </div>
+
+            <div class="contact-item">
+              <div class="contact-item-left">
+                <div class="contact-icon" style="background:#10b981;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                </div>
+                <div>
+                  <div style="font-weight:700; font-size:0.95rem;">Smart</div>
+                  <div style="font-size:0.88rem; color:var(--text-muted);">096 794 3637</div>
+                </div>
+              </div>
+              <a href="tel:0967943637" class="btn btn-secondary btn-sm">ហៅទូរស័ព្ទ</a>
+            </div>
+
+            <div class="contact-item" style="margin-bottom:0;">
+              <div class="contact-item-left">
+                <div class="contact-icon" style="background:#f59e0b;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                </div>
+                <div>
+                  <div style="font-weight:700; font-size:0.95rem;">Metfone</div>
+                  <div style="font-size:0.88rem; color:var(--text-muted);">088 255 2776</div>
+                </div>
+              </div>
+              <a href="tel:0882552776" class="btn btn-secondary btn-sm">ហៅទូរស័ព្ទ</a>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="margin-bottom:0.75rem;">របៀបបន្តសុពលភាពគណនី (៣ ជំហាន)</h3>
+            <ol style="padding-left:1.3rem; color:var(--text-soft); font-size:0.9rem; line-height:1.85;">
+              <li>ស្កេនកូដ <strong>ACLEDA KHQR</strong> ឈ្មោះ <strong>ប៊ុន វណ្ណនី</strong> (គណនីរៀល ឬដុល្លារ)។</li>
+              <li>ផ្ញើរូបវិក្កយបត្របង់ប្រាក់ + <strong>ឈ្មោះគណនី (Username)</strong> របស់អ្នកមក Telegram <strong>@bunvanny</strong> ឬទូរស័ព្ទ <strong>096 794 3637 / 088 255 2776</strong>។</li>
+              <li>ក្រោយអ្នកគ្រប់គ្រងបន្តថ្ងៃផុតកំណត់រួច សូម <strong>Refresh</strong> គេហទំព័រ ដើម្បីចូលប្រើប្រាស់ភ្លាម!</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="khqr-card">
+          <div class="badge badge-danger" style="margin-bottom:0.4rem;">ACLEDA KHQR • ផ្លូវការ</div>
+          <h3 style="margin-bottom:0.15rem;">ប៊ុន វណ្ណនី</h3>
+          <p class="muted" style="font-size:0.82rem;">ស្កេនទូទាត់ជាមួយគ្រប់កម្មវិធីធនាគារដែលគាំទ្រ KHQR</p>
+          <img src="assets/khqr.jpg" alt="ACLEDA KHQR ប៊ុន វណ្ណនី" class="khqr-img" />
+          <a href="assets/khqr.jpg" download="ACLEDA-KHQR-Bun-Vanny.jpg" class="btn btn-secondary btn-sm btn-block">ទាញយករូប KHQR</a>
+        </div>
+      </div>
+    `;
   }
 
   // ---------- Navigation ----------
@@ -438,6 +568,12 @@
     $$(".nav-btn, .mnav-btn").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.nav === navTarget);
     });
+
+    if (view === "contact") {
+      renderContact();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
 
     if (state.user && !hasPerm(view)) {
       renderNoPermission(view);
@@ -471,9 +607,10 @@
         <div class="user-menu hidden" id="userMenu">
           <div class="user-menu-head">
             <div class="user-menu-name">${esc(state.user.name)}</div>
-            <div class="user-menu-sub">@${esc(state.user.username)} • គណនីឯកជន</div>
+            <div class="user-menu-sub">@${esc(state.user.username)} • ${state.user.isExpired ? "ផុតកំណត់" : (state.user.expiresAt ? `ដល់ ${esc(state.user.expiresAt)}` : "គ្មានកំណត់")}</div>
           </div>
           ${hasPerm("history") ? `<button class="menu-item" id="menuGoHistory">${ICONS.check}<span>ប្រវត្តិតេស្តរបស់ខ្ញុំ</span></button>` : ""}
+          <button class="menu-item" id="menuGoContact">${ICONS.clock}<span>បន្តសុពលភាពគណនី</span></button>
           <button class="menu-item danger" id="menuLogout">${ICONS.logout}<span>ចាកចេញពីគណនី</span></button>
         </div>
       </div>
@@ -486,6 +623,10 @@
     if (mgh) mgh.addEventListener("click", () => {
       $("#userMenu").classList.add("hidden");
       navigate("history");
+    });
+    $("#menuGoContact").addEventListener("click", () => {
+      $("#userMenu").classList.add("hidden");
+      navigate("contact");
     });
     $("#menuLogout").addEventListener("click", async () => {
       if (IS_CLOUD && state.user && state.user.token) {
