@@ -1,56 +1,175 @@
 /**
- * MCS-MoEYS 2026 Quiz App — Google Sheet Backend (Google Apps Script)
- * ------------------------------------------------------------------
- * របៀបប្រើប្រាស់៖
- * 1. បង្កើត Google Sheet ថ្មីមួយ (ឧ. "MCS-MoEYS 2026 Users")
- * 2. ចុច Extensions -> Apps Script
- * 3. លុបកូដចាស់ចេញ រួច Paste កូដនេះទាំងមូល ចុច Save
- * 4. ចុច Deploy -> New deployment -> Select type: Web app
- *    - Execute as: Me
- *    - Who has access: Anyone
- * 5. ចម្លង Web app URL (https://script.google.com/macros/s/.../exec)
- *    យកទៅដាក់ក្នុងឯកសារ config.js -> API_URL
+ * MCS-MoEYS 2026 Quiz App — ប្រព័ន្ធគ្រប់គ្រងគណនីលើ Google Sheet (ជាភាសាខ្មែរ)
+ * ------------------------------------------------------------------------
+ * របៀបប្រើប្រាស់ / អាប់ដេត៖
+ * 1. បើក Google Sheet របស់អ្នក -> Extensions -> Apps Script
+ * 2. លុបកូដចាស់ចេញ រួច Paste កូដនេះទាំងមូល -> ចុច Save
+ * 3. ចុច Deploy -> Manage deployments -> Edit (រូបខ្មៅដៃ)
+ *    - Version: ជ្រើស "New version"
+ *    - ចុច Deploy (Web app URL រក្សាទុកដដែល!)
+ * 4. ត្រឡប់ទៅផ្ទាំង Google Sheet រួច Refresh ទំព័រ -> អ្នកនឹងឃើញតារាងជាភាសាខ្មែរ
+ *    ព្រមទាំង Dropdown ជ្រើស «បើក / បិទ» សម្រាប់ផ្នែកទាំង ៤ លើគណនីនីមួយៗ!
  */
 
-const SHEET_USERS = "Users";
-const SHEET_HISTORY = "History";
-const SHEET_SESSIONS = "Sessions";
-const ALL_PERMS = ["guide", "lessons", "tests", "history"];
+const SHEET_USERS = "គណនីអ្នកប្រើ";
+const SHEET_HISTORY = "ប្រវត្តិតេស្ត";
+const SHEET_SESSIONS = "សម័យចូលគណនី";
 
-function parsePerms(raw) {
-  const s = String(raw || "").trim();
-  if (!s) return ALL_PERMS.slice();
-  const list = s.split(",").map(x => x.trim().toLowerCase()).filter(x => ALL_PERMS.indexOf(x) !== -1);
-  return list;
+const OLD_USERS = "Users";
+const OLD_HISTORY = "History";
+const OLD_SESSIONS = "Sessions";
+
+const USER_HEADERS = [
+  "លេខកូដគណនី",
+  "ឈ្មោះពេញ",
+  "ឈ្មោះគណនី (Username)",
+  "ពាក្យសម្ងាត់ (SHA-256)",
+  "Salt",
+  "គោលដៅប្រឡង",
+  "ស្ថានភាព",
+  "ថ្ងៃបង្កើត",
+  "ចូលចុងក្រោយ",
+  "១. ការណែនាំ",
+  "២. មេរៀន",
+  "៣. ប្រភេទតេស្ត",
+  "៤. ប្រវត្តិតេស្ត"
+];
+
+const HISTORY_HEADERS = [
+  "លេខកូដតេស្ត",
+  "លេខកូដគណនី",
+  "កាលបរិច្ឆេទ",
+  "កូដផ្នែក",
+  "ឈ្មោះផ្នែក",
+  "សំណួរសរុប",
+  "ឆ្លើយត្រូវ",
+  "ភាគរយ",
+  "រយៈពេល (វិនាទី)",
+  "ព័ត៌មានលម្អិត (JSON)"
+];
+
+const SESSION_HEADERS = [
+  "Token",
+  "លេខកូដគណនី",
+  "កាលបរិច្ឆេទបង្កើត"
+];
+
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu("⚙️ គ្រប់គ្រងប្រព័ន្ធតេស្ត")
+    .addItem("ធ្វើបច្ចុប្បន្នភាពតារាង និង Dropdown ជាខ្មែរ", "setupKhmerSheets")
+    .addToUi();
+}
+
+function setupKhmerSheets() {
+  getOrCreateSheets();
+  SpreadsheetApp.getUi().alert("រួចរាល់! តារាង និង Dropdown «បើក / បិទ» ជាភាសាខ្មែរត្រូវបានកំណត់ដោយជោគជ័យ។");
+}
+
+function applyDropdowns(usersSheet) {
+  const maxRows = Math.max(usersSheet.getMaxRows() - 1, 500);
+  const statusRule = SpreadsheetApp.newDataValidation()
+    .requireValueInList(["សកម្ម", "ផ្អាក"], true)
+    .setAllowInvalid(false)
+    .build();
+  const permRule = SpreadsheetApp.newDataValidation()
+    .requireValueInList(["បើក", "បិទ"], true)
+    .setAllowInvalid(false)
+    .build();
+
+  usersSheet.getRange(2, 7, maxRows, 1).setDataValidation(statusRule);
+  usersSheet.getRange(2, 10, maxRows, 4).setDataValidation(permRule);
+  usersSheet.getRange(1, 1, 1, USER_HEADERS.length)
+    .setFontWeight("bold")
+    .setBackground("#4f46e5")
+    .setFontColor("#ffffff")
+    .setHorizontalAlignment("center");
+  usersSheet.setFrozenRows(1);
+}
+
+function isEnabledCell(val) {
+  const s = String(val === undefined || val === null ? "" : val).trim().toLowerCase();
+  if (!s) return true; // លំនាំដើម = បើក
+  if (s === "បិទ" || s === "off" || s === "no" || s === "false" || s === "0") return false;
+  return true;
+}
+
+function isActiveStatus(val) {
+  const s = String(val === undefined || val === null ? "" : val).trim().toLowerCase();
+  if (!s) return true;
+  return s === "សកម្ម" || s === "active";
+}
+
+function rowToPerms(row) {
+  const perms = [];
+  if (isEnabledCell(row[9]))  perms.push("guide");
+  if (isEnabledCell(row[10])) perms.push("lessons");
+  if (isEnabledCell(row[11])) perms.push("tests");
+  if (isEnabledCell(row[12])) perms.push("history");
+  return perms;
 }
 
 function getOrCreateSheets() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
 
-  let users = ss.getSheetByName(SHEET_USERS);
+  // Rename legacy English tabs automatically if present
+  let users = ss.getSheetByName(SHEET_USERS) || ss.getSheetByName(OLD_USERS);
+  if (users && users.getName() === OLD_USERS) users.setName(SHEET_USERS);
   if (!users) {
     users = ss.insertSheet(SHEET_USERS);
-    users.appendRow(["userId", "name", "username", "passwordHash", "salt", "target", "status", "createdAt", "lastLoginAt", "permissions"]);
-    users.setFrozenRows(1);
-    users.getRange("A1:J1").setFontWeight("bold").setBackground("#4f46e5").setFontColor("#ffffff");
-  } else if (String(users.getRange(1, 10).getValue() || "").trim() === "") {
-    users.getRange(1, 10).setValue("permissions").setFontWeight("bold").setBackground("#4f46e5").setFontColor("#ffffff");
+    users.appendRow(USER_HEADERS);
+  } else {
+    // Ensure Khmer headers & migrate old single-column permissions (if any)
+    const oldJ = String(users.getRange(1, 10).getValue() || "").trim().toLowerCase();
+    const lastRow = users.getLastRow();
+    if (oldJ === "permissions" && lastRow >= 2) {
+      for (let r = 2; r <= lastRow; r++) {
+        const raw = String(users.getRange(r, 10).getValue() || "").toLowerCase();
+        const st = String(users.getRange(r, 7).getValue() || "").toLowerCase();
+        if (st === "active") users.getRange(r, 7).setValue("សកម្ម");
+        if (st === "disabled") users.getRange(r, 7).setValue("ផ្អាក");
+        const has = (k) => (!raw || raw.indexOf(k) !== -1) ? "បើក" : "បិទ";
+        users.getRange(r, 10, 1, 4).setValues([[has("guide"), has("lessons"), has("tests"), has("history")]]);
+      }
+    }
+    users.getRange(1, 1, 1, USER_HEADERS.length).setValues([USER_HEADERS]);
+    // Fill defaults for any existing blank status/perm cells
+    if (lastRow >= 2) {
+      for (let r = 2; r <= lastRow; r++) {
+        const st = String(users.getRange(r, 7).getValue() || "").trim();
+        if (st === "active" || st === "") users.getRange(r, 7).setValue("សកម្ម");
+        if (st === "disabled") users.getRange(r, 7).setValue("ផ្អាក");
+        const pVals = users.getRange(r, 10, 1, 4).getValues()[0];
+        const nextP = pVals.map(v => String(v || "").trim() === "" ? "បើក" : v);
+        users.getRange(r, 10, 1, 4).setValues([nextP]);
+      }
+    }
   }
+  applyDropdowns(users);
 
-  let history = ss.getSheetByName(SHEET_HISTORY);
+  let history = ss.getSheetByName(SHEET_HISTORY) || ss.getSheetByName(OLD_HISTORY);
+  if (history && history.getName() === OLD_HISTORY) history.setName(SHEET_HISTORY);
   if (!history) {
     history = ss.insertSheet(SHEET_HISTORY);
-    history.appendRow(["attemptId", "userId", "date", "catId", "catName", "total", "correct", "pct", "durationSec", "detailsJson"]);
-    history.setFrozenRows(1);
-    history.getRange("A1:J1").setFontWeight("bold").setBackground("#0ea5e9").setFontColor("#ffffff");
+    history.appendRow(HISTORY_HEADERS);
+  } else {
+    history.getRange(1, 1, 1, HISTORY_HEADERS.length).setValues([HISTORY_HEADERS]);
   }
+  history.setFrozenRows(1);
+  history.getRange(1, 1, 1, HISTORY_HEADERS.length)
+    .setFontWeight("bold")
+    .setBackground("#0ea5e9")
+    .setFontColor("#ffffff");
 
-  let sessions = ss.getSheetByName(SHEET_SESSIONS);
+  let sessions = ss.getSheetByName(SHEET_SESSIONS) || ss.getSheetByName(OLD_SESSIONS);
+  if (sessions && sessions.getName() === OLD_SESSIONS) sessions.setName(SHEET_SESSIONS);
   if (!sessions) {
     sessions = ss.insertSheet(SHEET_SESSIONS);
-    sessions.appendRow(["token", "userId", "createdAt"]);
-    sessions.setFrozenRows(1);
+    sessions.appendRow(SESSION_HEADERS);
+  } else {
+    sessions.getRange(1, 1, 1, SESSION_HEADERS.length).setValues([SESSION_HEADERS]);
   }
+  sessions.setFrozenRows(1);
 
   return { users, history, sessions };
 }
@@ -87,7 +206,7 @@ function verifySession(sessionsSheet, token) {
 
 function doGet() {
   getOrCreateSheets();
-  return jsonOut({ ok: true, service: "MCS-MoEYS 2026 Quiz API", time: new Date().toISOString() });
+  return jsonOut({ ok: true, service: "MCS-MoEYS 2026 Quiz API (Khmer Sheet)", time: new Date().toISOString() });
 }
 
 function doPost(e) {
@@ -120,14 +239,13 @@ function doPost(e) {
       const hash = sha256Hex(salt + "::" + password + "::mcs2026");
       const now = new Date().toISOString();
 
-      const defaultPerms = ALL_PERMS.join(",");
-      users.appendRow([userId, name, username, hash, salt, target, "active", now, now, defaultPerms]);
+      users.appendRow([userId, name, username, hash, salt, target, "សកម្ម", now, now, "បើក", "បើក", "បើក", "បើក"]);
       const token = createSession(sessions, userId);
 
       return jsonOut({
         ok: true,
         token,
-        user: { id: userId, name, username, target, permissions: ALL_PERMS.slice() }
+        user: { id: userId, name, username, target, permissions: ["guide", "lessons", "tests", "history"] }
       });
     }
 
@@ -138,8 +256,7 @@ function doPost(e) {
 
       for (let i = 1; i < uRows.length; i++) {
         if (String(uRows[i][2]).toLowerCase() === username) {
-          const status = String(uRows[i][6] || "active").toLowerCase();
-          if (status !== "active") {
+          if (!isActiveStatus(uRows[i][6])) {
             return jsonOut({ ok: false, error: "គណនីនេះត្រូវបានផ្អាកបណ្ដោះអាសន្ន។ សូមទាក់ទងអ្នកគ្រប់គ្រង។" });
           }
           const salt = String(uRows[i][4]);
@@ -149,7 +266,7 @@ function doPost(e) {
             return jsonOut({ ok: false, error: "ពាក្យសម្ងាត់មិនត្រឹមត្រូវទេ។" });
           }
           const userId = String(uRows[i][0]);
-          const perms = parsePerms(uRows[i][9]);
+          const perms = rowToPerms(uRows[i]);
           users.getRange(i + 1, 9).setValue(new Date().toISOString());
           const token = createSession(sessions, userId);
           return jsonOut({
@@ -174,7 +291,6 @@ function doPost(e) {
       return jsonOut({ ok: false, error: "សម័យចូលគណនីផុតកំណត់ សូមចូលគណនីម្ដងទៀត។", authError: true });
     }
 
-    // Load latest status & permissions for this owner
     let ownerRow = null;
     const uAll = users.getDataRange().getValues();
     for (let i = 1; i < uAll.length; i++) {
@@ -183,10 +299,10 @@ function doPost(e) {
         break;
       }
     }
-    if (!ownerRow || String(ownerRow[6] || "active").toLowerCase() !== "active") {
+    if (!ownerRow || !isActiveStatus(ownerRow[6])) {
       return jsonOut({ ok: false, error: "គណនីនេះត្រូវបានផ្អាក ឬលុបចេញហើយ។", authError: true });
     }
-    const ownerPerms = parsePerms(ownerRow[9]);
+    const ownerPerms = rowToPerms(ownerRow);
 
     if (action === "getMe") {
       return jsonOut({
