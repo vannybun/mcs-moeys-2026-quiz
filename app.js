@@ -438,55 +438,8 @@
     if (btn) btn.addEventListener("click", () => navigate(allowed));
   }
 
-  // ---------- 5. VIEW: CONTACT & RENEW ACCOUNT ----------
-  function renderContact() {
-    const u = state.user;
-    let statusHtml = "";
-    if (u) {
-      if (u.isExpired) {
-        statusHtml = `
-          <div class="expiry-banner expired">
-            <div>
-              <strong>⚠ គណនី @${esc(u.username)} បានផុតកំណត់ប្រើប្រាស់ហើយ</strong>
-              <div style="font-size:0.84rem; opacity:0.9;">ថ្ងៃផុតកំណត់៖ <strong>${esc(u.expiresAt)}</strong> — សូមទូទាត់ KHQR និងផ្ញើវិក្កយបត្រតាម Telegram ដើម្បីបន្តសុពលភាព។</div>
-            </div>
-            <span class="badge badge-danger">ផុតកំណត់</span>
-          </div>
-        `;
-      } else if (u.expiresAt) {
-        const soon = u.daysLeft !== null && u.daysLeft <= 7;
-        statusHtml = `
-          <div class="expiry-banner ${soon ? "warn" : ""}" style="${!soon ? "background:var(--success-soft); border:1px solid rgba(16,185,129,0.3); color:#047857;" : ""}">
-            <div>
-              <strong>✓ គណនី @${esc(u.username)} កំពុងសកម្ម</strong>
-              <div style="font-size:0.84rem;">ថ្ងៃផុតកំណត់៖ <strong>${esc(u.expiresAt)}</strong> (នៅសល់ <strong>${Math.max(0, u.daysLeft || 0)} ថ្ងៃ</strong>)</div>
-            </div>
-            <span class="badge ${soon ? "badge-warning" : "badge-success"}">${soon ? "ជិតផុតកំណត់" : "សកម្ម"}</span>
-          </div>
-        `;
-      } else {
-        statusHtml = `
-          <div class="expiry-banner" style="background:var(--primary-soft); border:1px solid rgba(79,70,229,0.25); color:var(--primary);">
-            <div>
-              <strong>✓ គណនី @${esc(u.username)} កំពុងសកម្ម</strong>
-              <div style="font-size:0.84rem;">រយៈពេលប្រើប្រាស់៖ <strong>គ្មានកំណត់</strong></div>
-            </div>
-            <span class="badge badge-primary">សកម្ម</span>
-          </div>
-        `;
-      }
-    }
-
-    $("#view-contact").innerHTML = `
-      <div class="section-head">
-        <div>
-          <h2>ទំនាក់ទំនង និងបន្តសុពលភាពគណនី</h2>
-          <p>ស្កេន KHQR អេស៊ីលីដា រួចផ្ញើវិក្កយបត្រមកអ្នកគ្រប់គ្រង ដើម្បីបើក ឬបន្តរយៈពេលប្រើប្រាស់</p>
-        </div>
-      </div>
-
-      ${statusHtml}
-
+  function buildPricingTableHtml() {
+    return `
       <div class="card pricing-table-card">
         <div class="pricing-table-head">
           <div>
@@ -559,6 +512,59 @@
           </table>
         </div>
       </div>
+    `;
+  }
+
+  // ---------- 5. VIEW: CONTACT & RENEW ACCOUNT ----------
+  function renderContact() {
+    const u = state.user;
+    let statusHtml = "";
+    if (u) {
+      if (u.isExpired) {
+        statusHtml = `
+          <div class="expiry-banner expired">
+            <div>
+              <strong>⚠ គណនី @${esc(u.username)} បានផុតកំណត់ប្រើប្រាស់ហើយ</strong>
+              <div style="font-size:0.84rem; opacity:0.9;">ថ្ងៃផុតកំណត់៖ <strong>${esc(u.expiresAt)}</strong> — សូមទូទាត់ KHQR និងផ្ញើវិក្កយបត្រតាម Telegram ដើម្បីបន្តសុពលភាព។</div>
+            </div>
+            <span class="badge badge-danger">ផុតកំណត់</span>
+          </div>
+        `;
+      } else if (u.expiresAt) {
+        const soon = u.daysLeft !== null && u.daysLeft <= 7;
+        statusHtml = `
+          <div class="expiry-banner ${soon ? "warn" : ""}" style="${!soon ? "background:var(--success-soft); border:1px solid rgba(16,185,129,0.3); color:#047857;" : ""}">
+            <div>
+              <strong>✓ គណនី @${esc(u.username)} កំពុងសកម្ម</strong>
+              <div style="font-size:0.84rem;">ថ្ងៃផុតកំណត់៖ <strong>${esc(u.expiresAt)}</strong> (នៅសល់ <strong>${Math.max(0, u.daysLeft || 0)} ថ្ងៃ</strong>)</div>
+            </div>
+            <span class="badge ${soon ? "badge-warning" : "badge-success"}">${soon ? "ជិតផុតកំណត់" : "សកម្ម"}</span>
+          </div>
+        `;
+      } else {
+        statusHtml = `
+          <div class="expiry-banner" style="background:var(--primary-soft); border:1px solid rgba(79,70,229,0.25); color:var(--primary);">
+            <div>
+              <strong>✓ គណនី @${esc(u.username)} កំពុងសកម្ម</strong>
+              <div style="font-size:0.84rem;">រយៈពេលប្រើប្រាស់៖ <strong>គ្មានកំណត់</strong></div>
+            </div>
+            <span class="badge badge-primary">សកម្ម</span>
+          </div>
+        `;
+      }
+    }
+
+    $("#view-contact").innerHTML = `
+      <div class="section-head">
+        <div>
+          <h2>ទំនាក់ទំនង និងបន្តសុពលភាពគណនី</h2>
+          <p>ស្កេន KHQR អេស៊ីលីដា រួចផ្ញើវិក្កយបត្រមកអ្នកគ្រប់គ្រង ដើម្បីបើក ឬបន្តរយៈពេលប្រើប្រាស់</p>
+        </div>
+      </div>
+
+      ${statusHtml}
+
+      ${buildPricingTableHtml()}
 
       <div class="contact-grid">
         <div>
@@ -953,7 +959,8 @@
         <p>ចងក្រងផ្ទាល់ពីកម្រងឯកសារ ២៣ ច្បាប់៖ ប្រវត្តិ និងមគ្គុទ្ទេសក៍ប្រឡង ២០០០–២០២៦ ព្រមទាំងឃ្លាំងសំណួរពហុជ្រើសរើស QCM ចំនួន ${totalQ.toLocaleString()} សំណួរ មានសេចក្ដីពន្យល់ និងលំនាំធ្វើគណិតវិទ្យាងាយយល់។</p>
         <div class="hero-actions">
           ${hasPerm("tests") ? `<button class="btn btn-primary" id="heroStartTests">${ICONS.check}<span>ចាប់ផ្ដើមធ្វើតេស្តឥឡូវ</span></button>` : ""}
-          ${hasPerm("lessons") ? `<button class="btn btn-secondary" id="heroGoLessons">${ICONS.book}<span>មើលមេរៀនសង្ខេប</span></button>` : ""}
+          <button class="btn btn-secondary" id="heroInstallBtn"><span>ដំឡើងកម្មវិធីលើទូរស័ព្ទ</span></button>
+          <button class="btn btn-secondary" id="heroGoPricing"><span>មើលតម្លៃ & បន្តគណនី</span></button>
           ${!state.user ? `<button class="btn btn-secondary" id="heroCreateAcc">${ICONS.lock}<span>បង្កើតគណនីផ្ទាល់ខ្លួន</span></button>` : ""}
         </div>
       </div>
@@ -1016,6 +1023,10 @@
 
       <div class="spacer"></div>
 
+      ${buildPricingTableHtml()}
+
+      <div class="spacer"></div>
+
       <div class="card">
         <div class="section-head" style="margin-bottom:0.85rem;">
           <div>
@@ -1061,8 +1072,10 @@
 
     const hst = $("#heroStartTests");
     if (hst) hst.addEventListener("click", () => navigate("tests"));
-    const hgl = $("#heroGoLessons");
-    if (hgl) hgl.addEventListener("click", () => navigate("lessons"));
+    const hib = $("#heroInstallBtn");
+    if (hib) hib.addEventListener("click", triggerInstallApp);
+    const hgp = $("#heroGoPricing");
+    if (hgp) hgp.addEventListener("click", () => navigate("contact"));
     const hca = $("#heroCreateAcc");
     if (hca) hca.addEventListener("click", () => openAuthModal("register"));
     const gab = $("#guideAccBtn");
@@ -1651,9 +1664,68 @@
     $("#reviewModal").classList.remove("hidden");
   }
 
+  // ---------- PWA Install App ----------
+  let deferredInstallPrompt = null;
+
+  function initPWA() {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      showToast("ដំឡើងកម្មវិធី MCS-MoEYS 2026 ជោគជ័យ!");
+    });
+    const btn = $("#installAppBtn");
+    if (btn) btn.addEventListener("click", triggerInstallApp);
+  }
+
+  async function triggerInstallApp() {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      try {
+        const res = await deferredInstallPrompt.userChoice;
+        if (res && res.outcome === "accepted") {
+          showToast("កំពុងដំឡើងកម្មវិធី...");
+        }
+      } catch (_) {}
+      deferredInstallPrompt = null;
+      return;
+    }
+    // Clear Khmer instructions modal for iPhone/iPad Safari & browsers without native prompt
+    $("#reviewModalBody").innerHTML = `
+      <div class="modal-header">
+        <div class="auth-badge">${ICONS.sparkles}<span>ដំឡើងកម្មវិធី (Add to Home Screen)</span></div>
+        <h2>របៀបដំឡើង MCS-MoEYS 2026</h2>
+        <p>ដំឡើងជាកម្មវិធីលើអេក្រង់ដើម ដើម្បីចូលប្រើប្រាស់លឿន និងស្រួលប្រើដូច App ពិត!</p>
+      </div>
+      <div class="card" style="background:var(--bg); margin-bottom:0.85rem;">
+        <h3 style="margin-bottom:0.4rem;">📱 សម្រាប់ iPhone / iPad (Safari)</h3>
+        <ol style="padding-left:1.3rem; font-size:0.9rem; color:var(--text-soft); line-height:1.8;">
+          <li>ចុចប៊ូតុង <strong>Share (រូបសញ្ញាព្រួញឡើងលើ)</strong> នៅខាងក្រោម Safari</li>
+          <li>អូសចុះក្រោម រួចជ្រើស <strong>«Add to Home Screen»</strong></li>
+          <li>ចុច <strong>«Add»</strong> នៅជ្រុងខាងស្ដាំលើ ជាការស្រេច!</li>
+        </ol>
+      </div>
+      <div class="card" style="background:var(--bg);">
+        <h3 style="margin-bottom:0.4rem;">🤖 សម្រាប់ Android / កុំព្យូទ័រ (Chrome / Edge)</h3>
+        <ol style="padding-left:1.3rem; font-size:0.9rem; color:var(--text-soft); line-height:1.8;">
+          <li>ចុចម៉ឺនុយ <strong>⋮ (៣ ចំណុច)</strong> នៅជ្រុងខាងស្ដាំលើ</li>
+          <li>ជ្រើស <strong>«Install app»</strong> ឬ <strong>«Add to Home screen»</strong></li>
+          <li>ចុច <strong>«Install»</strong> ជាការស្រេច!</li>
+        </ol>
+      </div>
+    `;
+    $("#reviewModal").classList.remove("hidden");
+  }
+
   // ---------- Init ----------
   function init() {
     initTheme();
+    initPWA();
     state.user = getSession();
     renderAccountArea();
     initAuthEvents();
