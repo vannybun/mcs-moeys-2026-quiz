@@ -487,39 +487,76 @@
 
       ${statusHtml}
 
-      <div class="pricing-grid">
-        <div class="price-card">
-          <span class="badge badge-neutral">កញ្ចប់សាកល្បង</span>
-          <div class="price-amount">$1</div>
-          <div class="price-period">ក្នុងរយៈពេល <strong>២ ខែ</strong> (៦០ ថ្ងៃ)</div>
-          <ul class="price-list">
-            <li><span class="ck">✓</span><span>ប្រើបានពេញ ២ ខែលើគ្រប់ឧបករណ៍</span></li>
-            <li><span class="ck">✓</span><span>ឃ្លាំងសំណួរ QCM ពិត <strong>២,១០០+ សំណួរ</strong></span></li>
-            <li><span class="ck">✓</span><span>សេចក្ដីពន្យល់ & លំនាំធ្វើគណិតវិទ្យាងាយយល់</span></li>
-            <li><span class="ck">✓</span><span>ប្រវត្តិតេស្តឯកជនផ្ទាល់ខ្លួន</span></li>
-          </ul>
+      <div class="card pricing-table-card">
+        <div class="pricing-table-head">
+          <div>
+            <h3>តារាងតម្លៃ និងអត្ថប្រយោជន៍កញ្ចប់សិក្សា</h3>
+            <p>ជ្រើសរើសកញ្ចប់ដែលស័ក្ដិសមសម្រាប់ការត្រៀមប្រឡងគ្រូបឋមសិក្សារបស់អ្នក</p>
+          </div>
+          <span class="badge badge-success">សាកល្បងឥតគិតថ្លៃ ២ ថ្ងៃដំបូង</span>
         </div>
-        <div class="price-card">
-          <span class="badge badge-neutral">កញ្ចប់ស្តង់ដា</span>
-          <div class="price-amount">$5</div>
-          <div class="price-period">ក្នុងរយៈពេល <strong>១ ឆ្នាំ</strong> (៣៦៥ ថ្ងៃ)</div>
-          <ul class="price-list">
-            <li><span class="ck">✓</span><span>ប្រើបានពេញ ១ ឆ្នាំលើគ្រប់ឧបករណ៍</span></li>
-            <li><span class="ck">✓</span><span>ឃ្លាំងសំណួរ QCM ពិត <strong>២,១០០+ សំណួរ</strong></span></li>
-            <li><span class="ck">✓</span><span>សេចក្ដីពន្យល់ & លំនាំធ្វើគណិតវិទ្យាងាយយល់</span></li>
-            <li><span class="ck">✓</span><span>ប្រវត្តិតេស្តឯកជនផ្ទាល់ខ្លួន</span></li>
-          </ul>
-        </div>
-        <div class="price-card featured">
-          <span class="badge badge-primary">⭐ ណែនាំពិសេស</span>
-          <div class="price-amount">$10</div>
-          <div class="price-period">រៀនបាន <strong>ឥតកំណត់</strong> (Lifetime)</div>
-          <ul class="price-list">
-            <li><span class="ck">✓</span><span><strong>រៀនបានឥតកំណត់រយៈពេល</strong> បង់តែម្ដងគត់</span></li>
-            <li><span class="ck">✓</span><span><strong>ទទួលសំណួរថ្មីៗបន្ថែមទៀត</strong> ជារៀងរាល់ពេលកម្មវិធី Update</span></li>
-            <li><span class="ck">✓</span><span>ប្រើបានគ្រប់មុខវិជ្ជា & កម្រិតជម្រុះពិបាក</span></li>
-            <li><span class="ck">✓</span><span>សេចក្ដីពន្យល់, លំនាំធ្វើគណិត & ប្រវត្តិតេស្តឯកជន</span></li>
-          </ul>
+        <div class="table-wrap">
+          <table class="pricing-table">
+            <thead>
+              <tr>
+                <th>មុខងារ & អត្ថប្រយោជន៍</th>
+                <th>
+                  <div class="pt-plan-name">កញ្ចប់សាកល្បង</div>
+                  <div class="pt-price">$1</div>
+                  <div class="pt-period">២ ខែ (៦០ ថ្ងៃ)</div>
+                </th>
+                <th>
+                  <div class="pt-plan-name">កញ្ចប់ស្តង់ដា</div>
+                  <div class="pt-price">$5</div>
+                  <div class="pt-period">១ ឆ្នាំ (៣៦៥ ថ្ងៃ)</div>
+                </th>
+                <th class="col-featured">
+                  <span class="pt-best">⭐ ពេញនិយមបំផុត</span>
+                  <div class="pt-plan-name" style="color:var(--primary);">កញ្ចប់ VIP Lifetime</div>
+                  <div class="pt-price">$10</div>
+                  <div class="pt-period">រៀនបានឥតកំណត់</div>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>រយៈពេលប្រើប្រាស់</td>
+                <td><strong>២ ខែ</strong></td>
+                <td><strong>១ ឆ្នាំ</strong></td>
+                <td class="col-featured"><strong style="color:var(--primary);">ឥតកំណត់</strong></td>
+              </tr>
+              <tr>
+                <td>ឃ្លាំងសំណួរ QCM ពិត ២,១០០+</td>
+                <td><span class="pt-yes">✓</span></td>
+                <td><span class="pt-yes">✓</span></td>
+                <td class="col-featured"><span class="pt-yes">✓</span></td>
+              </tr>
+              <tr>
+                <td>សេចក្ដីពន្យល់ & លំនាំធ្វើគណិតវិទ្យា</td>
+                <td><span class="pt-yes">✓</span></td>
+                <td><span class="pt-yes">✓</span></td>
+                <td class="col-featured"><span class="pt-yes">✓</span></td>
+              </tr>
+              <tr>
+                <td>ប្រវត្តិតេស្តឯកជនផ្ទាល់ខ្លួន</td>
+                <td><span class="pt-yes">✓</span></td>
+                <td><span class="pt-yes">✓</span></td>
+                <td class="col-featured"><span class="pt-yes">✓</span></td>
+              </tr>
+              <tr>
+                <td>ទទួលសំណួរថ្មីៗរាល់ពេល Update</td>
+                <td><span class="pt-no">—</span></td>
+                <td><span class="pt-no">—</span></td>
+                <td class="col-featured"><span class="pt-yes">✓</span></td>
+              </tr>
+              <tr>
+                <td></td>
+                <td><a href="https://t.me/bunvanny?text=សួស្តី! ខ្ញុំចង់បន្តគណនីកញ្ចប់ $1 (២ ខែ)" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">ជ្រើសរើស $1</a></td>
+                <td><a href="https://t.me/bunvanny?text=សួស្តី! ខ្ញុំចង់បន្តគណនីកញ្ចប់ $5 (១ ឆ្នាំ)" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">ជ្រើសរើស $5</a></td>
+                <td class="col-featured"><a href="https://t.me/bunvanny?text=សួស្តី! ខ្ញុំចង់បន្តគណនីកញ្ចប់ $10 (ឥតកំណត់)" target="_blank" rel="noopener" class="btn btn-primary btn-sm">ជ្រើសរើស $10 →</a></td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
 
