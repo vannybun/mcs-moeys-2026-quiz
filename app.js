@@ -246,28 +246,89 @@
     try { return JSON.parse(localStorage.getItem(KEYS.SESSION) || "null"); }
     catch (_) { return null; }
   }
+  const ALL_SECTIONS = ["guide", "lessons", "tests", "history"];
+  const SECTION_LABELS = {
+    guide: "១. ការណែនាំ",
+    lessons: "២. មេរៀន",
+    tests: "៣. ប្រភេទតេស្ត",
+    history: "៤. ប្រវត្តិតេស្ត",
+  };
+
+  function getUserPerms() {
+    if (!state.user) return ALL_SECTIONS.slice();
+    if (!Array.isArray(state.user.permissions)) return ALL_SECTIONS.slice();
+    return state.user.permissions.filter((p) => ALL_SECTIONS.includes(p));
+  }
+
+  function hasPerm(section) {
+    if (!state.user) return true;
+    const key = section === "quiz" ? "tests" : section;
+    return getUserPerms().includes(key);
+  }
+
+  function firstAllowedSection() {
+    const p = getUserPerms();
+    return p.length ? p[0] : null;
+  }
+
+  function applyNavPermissions() {
+    $$(".nav-btn, .mnav-btn").forEach((btn) => {
+      const nav = btn.dataset.nav;
+      btn.classList.toggle("hidden", !hasPerm(nav));
+    });
+  }
+
   function setSession(user, token = null) {
     if (user) {
-      const sess = { id: user.id, name: user.name, username: user.username, target: user.target, token: token || user.token || null };
+      const perms = Array.isArray(user.permissions)
+        ? user.permissions.filter((p) => ALL_SECTIONS.includes(p))
+        : ALL_SECTIONS.slice();
+      const sess = {
+        id: user.id,
+        name: user.name,
+        username: user.username,
+        target: user.target,
+        permissions: perms,
+        token: token || user.token || null,
+      };
       localStorage.setItem(KEYS.SESSION, JSON.stringify(sess));
       state.user = sess;
     } else {
       localStorage.removeItem(KEYS.SESSION);
       state.user = null;
     }
+    applyNavPermissions();
     renderAccountArea();
   }
-  async function syncHistoryFromCloud() {
+  async function syncProfileAndHistoryFromCloud() {
     if (!IS_CLOUD || !state.user || !state.user.token) return;
     try {
-      const res = await apiPost({ action: "getHistory", token: state.user.token });
-      if (res.ok && Array.isArray(res.history)) {
-        saveUserHistory(res.history);
-        if (state.view === "history") renderHistory();
-        if (state.view === "tests") renderTests();
-      } else if (res.authError) {
+      const me = await apiPost({ action: "getMe", token: state.user.token });
+      if (me && me.authError) {
         setSession(null);
         showToast("សម័យចូលគណនីផុតកំណត់ សូមចូលគណនីម្ដងទៀត");
+        navigate("guide");
+        return;
+      }
+      if (me && me.ok && me.user) {
+        setSession(me.user, state.user.token);
+        if (!hasPerm(state.view)) {
+          const fallback = firstAllowedSection();
+          if (fallback) navigate(fallback);
+          else renderNoPermission(state.view);
+        } else {
+          if (state.view === "guide") renderGuide();
+          if (state.view === "lessons") renderLessons();
+          if (state.view === "tests") renderTests();
+        }
+      }
+      if (hasPerm("history") || hasPerm("tests")) {
+        const res = await apiPost({ action: "getHistory", token: state.user.token });
+        if (res.ok && Array.isArray(res.history)) {
+          saveUserHistory(res.history);
+          if (state.view === "history") renderHistory();
+          if (state.view === "tests") renderTests();
+        }
       }
     } catch (_) {}
   }
@@ -346,6 +407,22 @@
     });
   }
 
+  function renderNoPermission(view) {
+    const allowed = firstAllowedSection();
+    const targetEl = $(`#view-${view}`);
+    if (!targetEl) return;
+    targetEl.innerHTML = `
+      <div class="card lock-card">
+        <div class="lock-icon" style="background:var(--danger-soft); color:var(--danger);">${ICONS.lock}</div>
+        <h2>គណនីនេះមិនមានសិទ្ធិចូលប្រើផ្នែក «${esc(SECTION_LABELS[view] || view)}» ទេ</h2>
+        <p class="muted" style="margin:0.6rem 0 1.4rem;">អ្នកគ្រប់គ្រងប្រព័ន្ធបានកំណត់ឱ្យគណនី @${esc(state.user ? state.user.username : "")} មិនអាចមើល ឬប្រើប្រាស់ផ្នែកនេះបានឡើយ។</p>
+        ${allowed ? `<button class="btn btn-primary" id="goAllowedBtn">ទៅកាន់ផ្នែក «${esc(SECTION_LABELS[allowed])}» →</button>` : `<p class="badge badge-danger">គ្មានផ្នែកណាត្រូវបានបើកឱ្យគណនីនេះទេ</p>`}
+      </div>
+    `;
+    const btn = $("#goAllowedBtn");
+    if (btn) btn.addEventListener("click", () => navigate(allowed));
+  }
+
   // ---------- Navigation ----------
   function navigate(view) {
     if (view !== "quiz" && state.timerId) {
@@ -357,9 +434,16 @@
     $(`#view-${view}`).classList.add("active");
 
     const navTarget = view === "quiz" ? "tests" : view;
+    applyNavPermissions();
     $$(".nav-btn, .mnav-btn").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.nav === navTarget);
     });
+
+    if (state.user && !hasPerm(view)) {
+      renderNoPermission(view);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
 
     if (view === "guide") renderGuide();
     if (view === "lessons") renderLessons();
@@ -389,7 +473,7 @@
             <div class="user-menu-name">${esc(state.user.name)}</div>
             <div class="user-menu-sub">@${esc(state.user.username)} • គណនីឯកជន</div>
           </div>
-          <button class="menu-item" id="menuGoHistory">${ICONS.check}<span>ប្រវត្តិតេស្តរបស់ខ្ញុំ</span></button>
+          ${hasPerm("history") ? `<button class="menu-item" id="menuGoHistory">${ICONS.check}<span>ប្រវត្តិតេស្តរបស់ខ្ញុំ</span></button>` : ""}
           <button class="menu-item danger" id="menuLogout">${ICONS.logout}<span>ចាកចេញពីគណនី</span></button>
         </div>
       </div>
@@ -398,7 +482,8 @@
       e.stopPropagation();
       $("#userMenu").classList.toggle("hidden");
     });
-    $("#menuGoHistory").addEventListener("click", () => {
+    const mgh = $("#menuGoHistory");
+    if (mgh) mgh.addEventListener("click", () => {
       $("#userMenu").classList.add("hidden");
       navigate("history");
     });
@@ -462,14 +547,17 @@
             return;
           }
           setSession(res.user, res.token);
-          await syncHistoryFromCloud();
+          await syncProfileAndHistoryFromCloud();
           const pending = state.pendingCategory;
           closeAuthModal();
           e.target.reset();
           btn.disabled = false;
           showToast(`សូមស្វាគមន៍ ${res.user.name}! (Google Sheet)`);
-          if (pending) openQuizSetup(pending);
-          else navigate(state.view);
+          if (pending && hasPerm("tests")) openQuizSetup(pending);
+          else {
+            const nextView = hasPerm(state.view) ? state.view : (firstAllowedSection() || "guide");
+            navigate(nextView);
+          }
         } catch (_) {
           err.textContent = "មិនអាចភ្ជាប់ទៅ Google Sheet API បានទេ។ សូមពិនិត្យអ៊ីនធឺណិត ឬ API_URL។";
           err.classList.remove("hidden");
@@ -586,8 +674,8 @@
         <h1>កម្មវិធីត្រៀមប្រឡងគ្រូបឋមសិក្សា ពេញលេញ និងងាយយល់</h1>
         <p>ចងក្រងផ្ទាល់ពីកម្រងឯកសារ ២៣ ច្បាប់៖ មគ្គុទ្ទេសក៍ប្រឡង ២០០០–២០២៦, គំរូតែងសេចក្ដី ៥ ប្រធានបទ, លំហាត់គណិតវិទ្យាកម្រិតខ្ពស់មានលំនាំធ្វើលម្អិត និងឃ្លាំងសំណួរពហុជ្រើសរើស QCM ចំនួន ${totalQ.toLocaleString()} សំណួរ។</p>
         <div class="hero-actions">
-          <button class="btn btn-primary" id="heroStartTests">${ICONS.check}<span>ចាប់ផ្ដើមធ្វើតេស្តឥឡូវ</span></button>
-          <button class="btn btn-secondary" id="heroGoLessons">${ICONS.book}<span>មើលមេរៀនសង្ខេប</span></button>
+          ${hasPerm("tests") ? `<button class="btn btn-primary" id="heroStartTests">${ICONS.check}<span>ចាប់ផ្ដើមធ្វើតេស្តឥឡូវ</span></button>` : ""}
+          ${hasPerm("lessons") ? `<button class="btn btn-secondary" id="heroGoLessons">${ICONS.book}<span>មើលមេរៀនសង្ខេប</span></button>` : ""}
           ${!state.user ? `<button class="btn btn-secondary" id="heroCreateAcc">${ICONS.lock}<span>បង្កើតគណនីផ្ទាល់ខ្លួន</span></button>` : ""}
         </div>
       </div>
@@ -618,7 +706,7 @@
           <div style="font-weight:700; margin-bottom:0.2rem;">ស្ថានភាពគណនីសិក្សា</div>
           <p class="muted" style="font-size:0.88rem;">${userNote}</p>
         </div>
-        ${!state.user ? `<button class="btn btn-primary btn-sm" id="guideAccBtn">បង្កើតគណនី / ចូល</button>` : `<button class="btn btn-secondary btn-sm" id="guideHistBtn">មើលប្រវត្តិរបស់ខ្ញុំ →</button>`}
+        ${!state.user ? `<button class="btn btn-primary btn-sm" id="guideAccBtn">បង្កើតគណនី / ចូល</button>` : (hasPerm("history") ? `<button class="btn btn-secondary btn-sm" id="guideHistBtn">មើលប្រវត្តិរបស់ខ្ញុំ →</button>` : "")}
       </div>
 
       <div class="spacer"></div>
@@ -697,8 +785,10 @@
       </div>
     `;
 
-    $("#heroStartTests").addEventListener("click", () => navigate("tests"));
-    $("#heroGoLessons").addEventListener("click", () => navigate("lessons"));
+    const hst = $("#heroStartTests");
+    if (hst) hst.addEventListener("click", () => navigate("tests"));
+    const hgl = $("#heroGoLessons");
+    if (hgl) hgl.addEventListener("click", () => navigate("lessons"));
     const hca = $("#heroCreateAcc");
     if (hca) hca.addEventListener("click", () => openAuthModal("register"));
     const gab = $("#guideAccBtn");
@@ -1418,8 +1508,10 @@
       if (e.target.id === "reviewModal") $("#reviewModal").classList.add("hidden");
     });
 
-    navigate("guide");
-    if (IS_CLOUD && state.user && state.user.token) syncHistoryFromCloud();
+    applyNavPermissions();
+    const startView = hasPerm("guide") ? "guide" : (firstAllowedSection() || "guide");
+    navigate(startView);
+    if (IS_CLOUD && state.user && state.user.token) syncProfileAndHistoryFromCloud();
   }
 
   document.addEventListener("DOMContentLoaded", init);
