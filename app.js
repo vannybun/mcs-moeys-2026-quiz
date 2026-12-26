@@ -950,7 +950,7 @@
       <div class="hero">
         <div class="hero-badge">${ICONS.sparkles} <span>MCS-MoEYS 2026 • ប្រព័ន្ធសិក្សា និងតេស្តទំនើប</span></div>
         <h1>កម្មវិធីត្រៀមប្រឡងគ្រូបឋមសិក្សា ពេញលេញ និងងាយយល់</h1>
-        <p>ចងក្រងផ្ទាល់ពីកម្រងឯកសារ ២៣ ច្បាប់៖ មគ្គុទ្ទេសក៍ប្រឡង ២០០០–២០២៦, គំរូតែងសេចក្ដី ៥ ប្រធានបទ, លំហាត់គណិតវិទ្យាកម្រិតខ្ពស់មានលំនាំធ្វើលម្អិត និងឃ្លាំងសំណួរពហុជ្រើសរើស QCM ចំនួន ${totalQ.toLocaleString()} សំណួរ។</p>
+        <p>ចងក្រងផ្ទាល់ពីកម្រងឯកសារ ២៣ ច្បាប់៖ ប្រវត្តិ និងមគ្គុទ្ទេសក៍ប្រឡង ២០០០–២០២៦ ព្រមទាំងឃ្លាំងសំណួរពហុជ្រើសរើស QCM ចំនួន ${totalQ.toLocaleString()} សំណួរ មានសេចក្ដីពន្យល់ និងលំនាំធ្វើគណិតវិទ្យាងាយយល់។</p>
         <div class="hero-actions">
           ${hasPerm("tests") ? `<button class="btn btn-primary" id="heroStartTests">${ICONS.check}<span>ចាប់ផ្ដើមធ្វើតេស្តឥឡូវ</span></button>` : ""}
           ${hasPerm("lessons") ? `<button class="btn btn-secondary" id="heroGoLessons">${ICONS.book}<span>មើលមេរៀនសង្ខេប</span></button>` : ""}
@@ -958,18 +958,14 @@
         </div>
       </div>
 
-      <div class="grid-4">
+      <div class="grid-3">
         <div class="card stat-card">
           <div class="stat-icon" style="background: rgba(79,70,229,0.12); color: #4f46e5;">${ICONS.layers}</div>
           <div><div class="stat-num">${totalQ.toLocaleString()}</div><div class="stat-label">សំណួរ QCM ពិត</div></div>
         </div>
         <div class="card stat-card">
           <div class="stat-icon" style="background: rgba(59,130,246,0.12); color: #2563eb;">${ICONS.calc}</div>
-          <div><div class="stat-num">${mathCount} + 20</div><div class="stat-label">គណិត QCM & លំហាត់ខ្ពស់</div></div>
-        </div>
-        <div class="card stat-card">
-          <div class="stat-icon" style="background: rgba(236,72,153,0.12); color: #ec4899;">${ICONS.book}</div>
-          <div><div class="stat-num">${DATA.essays.length}</div><div class="stat-label">គំរូតែងសេចក្ដីពេញលេញ</div></div>
+          <div><div class="stat-num">${mathCount}</div><div class="stat-label">សំណួរគណិតវិទ្យា & តក្កវិទ្យា</div></div>
         </div>
         <div class="card stat-card">
           <div class="stat-icon" style="background: rgba(16,185,129,0.12); color: #10b981;">${ICONS.lock}</div>
