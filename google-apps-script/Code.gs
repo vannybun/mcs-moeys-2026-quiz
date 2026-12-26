@@ -33,8 +33,49 @@ const USER_HEADERS = [
   "២. មេរៀន",
   "៣. ប្រភេទតេស្ត",
   "៤. ប្រវត្តិតេស្ត",
-  "ថ្ងៃផុតកំណត់ (YYYY-MM-DD)"
+  "កំណត់រយៈពេល",
+  "ថ្ងៃផុតកំណត់ (ស្វ័យប្រវត្តិ)"
 ];
+
+const DURATION_LIST = ["១ ខែ", "២ ខែ", "៣ ខែ", "៦ ខែ", "១ ឆ្នាំ", "២ ឆ្នាំ", "មិនកំណត់"];
+
+function calcExpiryFromDuration(label) {
+  const s = String(label || "").trim();
+  if (!s || s === "មិនកំណត់") return "";
+  const now = new Date();
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (s === "១ ខែ") d.setMonth(d.getMonth() + 1);
+  else if (s === "២ ខែ") d.setMonth(d.getMonth() + 2);
+  else if (s === "៣ ខែ") d.setMonth(d.getMonth() + 3);
+  else if (s === "៦ ខែ") d.setMonth(d.getMonth() + 6);
+  else if (s === "១ ឆ្នាំ") d.setFullYear(d.getFullYear() + 1);
+  else if (s === "២ ឆ្នាំ") d.setFullYear(d.getFullYear() + 2);
+  else return null;
+  const pad = (n) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+}
+
+// ដំណើរការស្វ័យប្រវត្តិពេល Admin ជ្រើស Dropdown ក្នុងជួរឈរ N («កំណត់រយៈពេល»)
+function onEdit(e) {
+  try {
+    if (!e || !e.range) return;
+    const sheet = e.range.getSheet();
+    if (sheet.getName() !== SHEET_USERS) return;
+    const row = e.range.getRow();
+    const col = e.range.getColumn();
+    if (row < 2 || col !== 14) return;
+    const label = String(e.range.getValue() || "").trim();
+    const newDate = calcExpiryFromDuration(label);
+    if (newDate !== null) {
+      sheet.getRange(row, 15).setValue(newDate);
+      e.source.toast(
+        newDate ? ("បានកំណត់ថ្ងៃផុតកំណត់៖ " + newDate + " (" + label + ")") : "បានកំណត់៖ ប្រើបានគ្មានកំណត់",
+        "កំណត់រយៈពេលជោគជ័យ",
+        4
+      );
+    }
+  } catch (_) {}
+}
 
 const HISTORY_HEADERS = [
   "លេខកូដតេស្ត",
@@ -77,9 +118,14 @@ function applyDropdowns(usersSheet) {
     .requireValueInList(["បើក", "បិទ"], true)
     .setAllowInvalid(false)
     .build();
+  const durationRule = SpreadsheetApp.newDataValidation()
+    .requireValueInList(DURATION_LIST, true)
+    .setAllowInvalid(false)
+    .build();
 
   usersSheet.getRange(2, 7, maxRows, 1).setDataValidation(statusRule);
   usersSheet.getRange(2, 10, maxRows, 4).setDataValidation(permRule);
+  usersSheet.getRange(2, 14, maxRows, 1).setDataValidation(durationRule);
   usersSheet.getRange(1, 1, 1, USER_HEADERS.length)
     .setFontWeight("bold")
     .setBackground("#4f46e5")
@@ -166,8 +212,15 @@ function getOrCreateSheets() {
         users.getRange(r, 10, 1, 4).setValues([[has("guide"), has("lessons"), has("tests"), has("history")]]);
       }
     }
+    // Migrate old column N (ថ្ងៃផុតកំណត់) -> O (ថ្ងៃផុតកំណត់ ស្វ័យប្រវត្តិ)
+    const oldN = String(users.getRange(1, 14).getValue() || "").trim();
+    if (oldN.indexOf("ថ្ងៃផុតកំណត់") !== -1 && lastRow >= 2) {
+      const oldDates = users.getRange(2, 14, lastRow - 1, 1).getValues();
+      users.getRange(2, 15, lastRow - 1, 1).setValues(oldDates);
+      users.getRange(2, 14, lastRow - 1, 1).setValue("មិនកំណត់");
+    }
     users.getRange(1, 1, 1, USER_HEADERS.length).setValues([USER_HEADERS]);
-    // Fill defaults for any existing blank status/perm cells
+    // Fill defaults for any existing blank status/perm/duration cells
     if (lastRow >= 2) {
       for (let r = 2; r <= lastRow; r++) {
         const st = String(users.getRange(r, 7).getValue() || "").trim();
@@ -176,6 +229,9 @@ function getOrCreateSheets() {
         const pVals = users.getRange(r, 10, 1, 4).getValues()[0];
         const nextP = pVals.map(v => String(v || "").trim() === "" ? "បើក" : v);
         users.getRange(r, 10, 1, 4).setValues([nextP]);
+        if (String(users.getRange(r, 14).getValue() || "").trim() === "") {
+          users.getRange(r, 14).setValue("មិនកំណត់");
+        }
       }
     }
   }
@@ -273,7 +329,7 @@ function doPost(e) {
       const hash = sha256Hex(salt + "::" + password + "::mcs2026");
       const now = new Date().toISOString();
 
-      users.appendRow([userId, name, username, hash, salt, target, "សកម្ម", now, now, "បើក", "បើក", "បើក", "បើក", ""]);
+      users.appendRow([userId, name, username, hash, salt, target, "សកម្ម", now, now, "បើក", "បើក", "បើក", "បើក", "មិនកំណត់", ""]);
       const token = createSession(sessions, userId);
 
       return jsonOut({
@@ -301,7 +357,7 @@ function doPost(e) {
           }
           const userId = String(uRows[i][0]);
           const perms = rowToPerms(uRows[i]);
-          const exp = parseExpiry(uRows[i][13]);
+          const exp = parseExpiry(uRows[i][14]);
           users.getRange(i + 1, 9).setValue(new Date().toISOString());
           const token = createSession(sessions, userId);
           return jsonOut({
@@ -341,7 +397,7 @@ function doPost(e) {
       return jsonOut({ ok: false, error: "គណនីនេះត្រូវបានផ្អាក ឬលុបចេញហើយ។", authError: true });
     }
     const ownerPerms = rowToPerms(ownerRow);
-    const ownerExp = parseExpiry(ownerRow[13]);
+    const ownerExp = parseExpiry(ownerRow[14]);
 
     if (action === "getMe") {
       return jsonOut({
