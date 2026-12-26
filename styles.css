@@ -1156,7 +1156,7 @@ table.modern-table tr:hover td { background: rgba(79, 70, 229, 0.03); }
 /* Pricing Plans */
 .pricing-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 1rem;
   margin-bottom: 1.25rem;
 }
