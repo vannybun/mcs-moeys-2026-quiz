@@ -32,7 +32,8 @@ const USER_HEADERS = [
   "១. ការណែនាំ",
   "២. មេរៀន",
   "៣. ប្រភេទតេស្ត",
-  "៤. ប្រវត្តិតេស្ត"
+  "៤. ប្រវត្តិតេស្ត",
+  "ថ្ងៃផុតកំណត់ (YYYY-MM-DD)"
 ];
 
 const HISTORY_HEADERS = [
@@ -98,6 +99,39 @@ function isActiveStatus(val) {
   const s = String(val === undefined || val === null ? "" : val).trim().toLowerCase();
   if (!s) return true;
   return s === "សកម្ម" || s === "active";
+}
+
+function parseExpiry(val) {
+  if (val === undefined || val === null || val === "") {
+    return { expiresAt: "", isExpired: false, daysLeft: null };
+  }
+  let d = null;
+  if (Object.prototype.toString.call(val) === "[object Date]" && !isNaN(val.getTime())) {
+    d = new Date(val.getFullYear(), val.getMonth(), val.getDate(), 23, 59, 59, 999);
+  } else {
+    const s = String(val).trim();
+    if (!s) return { expiresAt: "", isExpired: false, daysLeft: null };
+    const m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    if (m) {
+      d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 23, 59, 59, 999);
+    } else {
+      const parsed = new Date(s);
+      if (!isNaN(parsed.getTime())) {
+        d = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), 23, 59, 59, 999);
+      }
+    }
+  }
+  if (!d) return { expiresAt: "", isExpired: false, daysLeft: null };
+  const pad = (n) => String(n).padStart(2, "0");
+  const isoDate = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  const now = new Date();
+  const diffMs = d.getTime() - now.getTime();
+  const daysLeft = Math.ceil(diffMs / 86400000);
+  return {
+    expiresAt: isoDate,
+    isExpired: diffMs < 0,
+    daysLeft: daysLeft
+  };
 }
 
 function rowToPerms(row) {
@@ -239,13 +273,13 @@ function doPost(e) {
       const hash = sha256Hex(salt + "::" + password + "::mcs2026");
       const now = new Date().toISOString();
 
-      users.appendRow([userId, name, username, hash, salt, target, "សកម្ម", now, now, "បើក", "បើក", "បើក", "បើក"]);
+      users.appendRow([userId, name, username, hash, salt, target, "សកម្ម", now, now, "បើក", "បើក", "បើក", "បើក", ""]);
       const token = createSession(sessions, userId);
 
       return jsonOut({
         ok: true,
         token,
-        user: { id: userId, name, username, target, permissions: ["guide", "lessons", "tests", "history"] }
+        user: { id: userId, name, username, target, permissions: ["guide", "lessons", "tests", "history"], expiresAt: "", isExpired: false, daysLeft: null }
       });
     }
 
@@ -267,6 +301,7 @@ function doPost(e) {
           }
           const userId = String(uRows[i][0]);
           const perms = rowToPerms(uRows[i]);
+          const exp = parseExpiry(uRows[i][13]);
           users.getRange(i + 1, 9).setValue(new Date().toISOString());
           const token = createSession(sessions, userId);
           return jsonOut({
@@ -277,7 +312,10 @@ function doPost(e) {
               name: String(uRows[i][1]),
               username: String(uRows[i][2]),
               target: String(uRows[i][5] || ""),
-              permissions: perms
+              permissions: perms,
+              expiresAt: exp.expiresAt,
+              isExpired: exp.isExpired,
+              daysLeft: exp.daysLeft
             }
           });
         }
@@ -303,6 +341,7 @@ function doPost(e) {
       return jsonOut({ ok: false, error: "គណនីនេះត្រូវបានផ្អាក ឬលុបចេញហើយ។", authError: true });
     }
     const ownerPerms = rowToPerms(ownerRow);
+    const ownerExp = parseExpiry(ownerRow[13]);
 
     if (action === "getMe") {
       return jsonOut({
@@ -312,12 +351,18 @@ function doPost(e) {
           name: String(ownerRow[1]),
           username: String(ownerRow[2]),
           target: String(ownerRow[5] || ""),
-          permissions: ownerPerms
+          permissions: ownerPerms,
+          expiresAt: ownerExp.expiresAt,
+          isExpired: ownerExp.isExpired,
+          daysLeft: ownerExp.daysLeft
         }
       });
     }
 
     if (action === "getHistory") {
+      if (ownerExp.isExpired) {
+        return jsonOut({ ok: false, error: "គណនីរបស់អ្នកបានផុតកំណត់ប្រើប្រាស់ហើយ។ សូមទំនាក់ទំនងបន្តគណនី។", expired: true });
+      }
       if (ownerPerms.indexOf("history") === -1 && ownerPerms.indexOf("tests") === -1) {
         return jsonOut({ ok: false, error: "គណនីរបស់អ្នកមិនមានសិទ្ធិមើលប្រវត្តិតេស្តទេ។", noPermission: true });
       }
@@ -344,6 +389,9 @@ function doPost(e) {
     }
 
     if (action === "saveHistory") {
+      if (ownerExp.isExpired) {
+        return jsonOut({ ok: false, error: "គណនីរបស់អ្នកបានផុតកំណត់ប្រើប្រាស់ហើយ។ សូមទំនាក់ទំនងបន្តគណនី។", expired: true });
+      }
       if (ownerPerms.indexOf("tests") === -1) {
         return jsonOut({ ok: false, error: "គណនីរបស់អ្នកមិនមានសិទ្ធិធ្វើតេស្តទេ។", noPermission: true });
       }
@@ -364,6 +412,9 @@ function doPost(e) {
     }
 
     if (action === "clearHistory") {
+      if (ownerExp.isExpired) {
+        return jsonOut({ ok: false, error: "គណនីរបស់អ្នកបានផុតកំណត់ប្រើប្រាស់ហើយ។ សូមទំនាក់ទំនងបន្តគណនី។", expired: true });
+      }
       if (ownerPerms.indexOf("history") === -1) {
         return jsonOut({ ok: false, error: "គណនីរបស់អ្នកមិនមានសិទ្ធិលុបប្រវត្តិតេស្តទេ។", noPermission: true });
       }
