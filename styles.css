@@ -1131,6 +1131,27 @@ table.modern-table tr:hover td { background: rgba(79, 70, 229, 0.03); }
   color: #b91c1c;
 }
 [data-theme="dark"] .expiry-banner.expired { color: #fca5a5; }
+.expiry-banner.ok {
+  background: var(--success-soft);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: #047857;
+}
+[data-theme="dark"] .expiry-banner.ok { color: #34d399; }
+.days-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.16rem 0.5rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.days-pill.ok { background: var(--success-soft); color: #047857; }
+[data-theme="dark"] .days-pill.ok { color: #34d399; }
+.days-pill.warn { background: var(--warning-soft); color: #b45309; }
+[data-theme="dark"] .days-pill.warn { color: #fbbf24; }
+.days-pill.expired { background: var(--danger-soft); color: var(--danger); }
+@media (max-width: 760px) {
+  .user-chip .days-pill { display: none; }
+}
 @media (max-width: 820px) {
   .contact-grid { grid-template-columns: 1fr; }
 }
