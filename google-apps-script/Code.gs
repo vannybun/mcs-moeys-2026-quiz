@@ -37,14 +37,26 @@ const USER_HEADERS = [
   "ថ្ងៃផុតកំណត់ (ស្វ័យប្រវត្តិ)"
 ];
 
-const DURATION_LIST = ["១ ខែ", "២ ខែ", "៣ ខែ", "៦ ខែ", "១ ឆ្នាំ", "២ ឆ្នាំ", "មិនកំណត់"];
+const DURATION_LIST = [
+  "១ ថ្ងៃ", "២ ថ្ងៃ", "៣ ថ្ងៃ", "៥ ថ្ងៃ",
+  "១ សប្តាហ៍", "២ សប្តាហ៍",
+  "១ ខែ", "២ ខែ", "៣ ខែ", "៦ ខែ",
+  "១ ឆ្នាំ", "២ ឆ្នាំ",
+  "មិនកំណត់"
+];
 
 function calcExpiryFromDuration(label) {
   const s = String(label || "").trim();
   if (!s || s === "មិនកំណត់") return "";
   const now = new Date();
   const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  if (s === "១ ខែ") d.setMonth(d.getMonth() + 1);
+  if (s === "១ ថ្ងៃ") d.setDate(d.getDate() + 1);
+  else if (s === "២ ថ្ងៃ") d.setDate(d.getDate() + 2);
+  else if (s === "៣ ថ្ងៃ") d.setDate(d.getDate() + 3);
+  else if (s === "៥ ថ្ងៃ") d.setDate(d.getDate() + 5);
+  else if (s === "១ សប្តាហ៍") d.setDate(d.getDate() + 7);
+  else if (s === "២ សប្តាហ៍") d.setDate(d.getDate() + 14);
+  else if (s === "១ ខែ") d.setMonth(d.getMonth() + 1);
   else if (s === "២ ខែ") d.setMonth(d.getMonth() + 2);
   else if (s === "៣ ខែ") d.setMonth(d.getMonth() + 3);
   else if (s === "៦ ខែ") d.setMonth(d.getMonth() + 6);
@@ -329,13 +341,24 @@ function doPost(e) {
       const hash = sha256Hex(salt + "::" + password + "::mcs2026");
       const now = new Date().toISOString();
 
-      users.appendRow([userId, name, username, hash, salt, target, "សកម្ម", now, now, "បើក", "បើក", "បើក", "បើក", "មិនកំណត់", ""]);
+      const trialDate = calcExpiryFromDuration("២ ថ្ងៃ");
+      const trialExp = parseExpiry(trialDate);
+      users.appendRow([userId, name, username, hash, salt, target, "សកម្ម", now, now, "បើក", "បើក", "បើក", "បើក", "២ ថ្ងៃ", trialDate]);
       const token = createSession(sessions, userId);
 
       return jsonOut({
         ok: true,
         token,
-        user: { id: userId, name, username, target, permissions: ["guide", "lessons", "tests", "history"], expiresAt: "", isExpired: false, daysLeft: null }
+        user: {
+          id: userId,
+          name,
+          username,
+          target,
+          permissions: ["guide", "lessons", "tests", "history"],
+          expiresAt: trialExp.expiresAt,
+          isExpired: trialExp.isExpired,
+          daysLeft: trialExp.daysLeft
+        }
       });
     }
 
