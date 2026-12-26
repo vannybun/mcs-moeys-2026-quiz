@@ -1057,3 +1057,80 @@ table.modern-table tr:hover td { background: rgba(79, 70, 229, 0.03); }
 }
 
 .hidden { display: none !important; }
+
+/* Contact / Renewal & KHQR Card */
+.contact-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+.khqr-card {
+  text-align: center;
+  padding: 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+.khqr-img {
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  border-radius: 18px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16);
+  display: block;
+  margin: 0.75rem auto 1rem;
+}
+.contact-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
+}
+.contact-item-left {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.contact-icon {
+  width: 42px; height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  flex-shrink: 0;
+}
+.contact-icon svg { width: 20px; height: 20px; }
+.expiry-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.95rem 1.2rem;
+  border-radius: 14px;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+}
+.expiry-banner.warn {
+  background: var(--warning-soft);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #92400e;
+}
+[data-theme="dark"] .expiry-banner.warn { color: #fcd34d; }
+.expiry-banner.expired {
+  background: var(--danger-soft);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #b91c1c;
+}
+[data-theme="dark"] .expiry-banner.expired { color: #fca5a5; }
+@media (max-width: 820px) {
+  .contact-grid { grid-template-columns: 1fr; }
+}
