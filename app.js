@@ -1002,175 +1002,66 @@
     if (ghb) ghb.addEventListener("click", () => navigate("history"));
   }
 
-  // ---------- 2. VIEW: LESSONS ----------
+  // ---------- 2. VIEW: LESSONS (Exam History Only) ----------
   function renderLessons() {
-    const tabs = [
-      { id: "advMath", label: `គណិតវិទ្យាកម្រិតខ្ពស់ (${DATA.advMath.length})` },
-      { id: "essays", label: `គំរូតែងសេចក្ដី (${DATA.essays.length})` },
-      { id: "law", label: "ច្បាប់ និងគោលនយោបាយ" },
-      { id: "pedagogy", label: "គរុកោសល្យ & EGR/EGM" },
-      { id: "roadmap", label: "ប្រវត្តិប្រឡង ២០០០–២០២៦" },
-    ];
-
-    const q = state.lessonSearch.trim().toLowerCase();
-    let contentHtml = "";
-
-    if (state.lessonTab === "advMath") {
-      const items = DATA.advMath.filter((m) =>
-        !q || m.topic.toLowerCase().includes(q) || m.problem.toLowerCase().includes(q) || m.solution.toLowerCase().includes(q)
-      );
-      contentHtml = items.length
-        ? items.map((m, idx) => `
-          <div class="card lesson-card ${idx === 0 ? "open" : ""}">
-            <button class="lesson-head" data-acc="1">
-              <div class="lesson-head-left">
-                <span class="lesson-num">${esc(m.num)}</span>
-                <div>
-                  <div class="lesson-title">${esc(m.topic)}</div>
-                  <div class="lesson-sub">${esc(m.problem)}</div>
-                </div>
-              </div>
-              ${ICONS.chevron}
-            </button>
-            <div class="lesson-body">
-              <p class="essay-para"><strong>ប្រធានលំហាត់៖</strong> ${esc(m.problem)}</p>
-              ${renderMathSteps(m.solution, "ដំណោះស្រាយលម្អិតជាជំហានៗ")}
-            </div>
-          </div>
-        `).join("")
-        : `<div class="card" style="text-align:center;">រកមិនឃើញលំហាត់ត្រូវនឹងពាក្យស្វែងរក "${esc(q)}" ទេ។</div>`;
-    } else if (state.lessonTab === "essays") {
-      const items = DATA.essays.filter((e) =>
-        !q || e.title.toLowerCase().includes(q) || e.topic.toLowerCase().includes(q)
-      );
-      contentHtml = items.length
-        ? items.map((e, idx) => `
-          <div class="card lesson-card ${idx === 0 ? "open" : ""}">
-            <button class="lesson-head" data-acc="1">
-              <div class="lesson-head-left">
-                <span class="lesson-num">${idx + 1}</span>
-                <div>
-                  <div class="lesson-title">${esc(e.title)}</div>
-                  <div class="lesson-sub">${esc(e.topic)}</div>
-                </div>
-              </div>
-              ${ICONS.chevron}
-            </button>
-            <div class="lesson-body">
-              ${e.paragraphs.map((p) => `<p class="essay-para">${esc(p)}</p>`).join("")}
-            </div>
-          </div>
-        `).join("")
-        : `<div class="card" style="text-align:center;">រកមិនឃើញអត្ថបទតែងសេចក្ដីទេ។</div>`;
-    } else if (state.lessonTab === "law" || state.lessonTab === "pedagogy") {
-      const list = STRUCTURED_LESSONS[state.lessonTab].filter((l) =>
-        !q || l.title.toLowerCase().includes(q) || l.items.some((i) => i.toLowerCase().includes(q))
-      );
-      contentHtml = list.map((l, idx) => `
-        <div class="card lesson-card ${idx === 0 ? "open" : ""}">
-          <button class="lesson-head" data-acc="1">
-            <div class="lesson-head-left">
-              <span class="lesson-num">${esc(l.num)}</span>
-              <div>
-                <div class="lesson-title">${esc(l.title)}</div>
-                <div class="lesson-sub">${esc(l.sub)}</div>
-              </div>
-            </div>
-            ${ICONS.chevron}
-          </button>
-          <div class="lesson-body">
-            <ul style="padding-left:1.3rem; margin-top:0.85rem; color:var(--text-soft); font-size:0.93rem; line-height:1.85;">
-              ${l.items.map((it) => `<li style="margin-bottom:0.4rem;">${esc(it)}</li>`).join("")}
-            </ul>
-          </div>
-        </div>
-      `).join("");
-    } else {
-      contentHtml = `
-        <div class="card">
-          <h3 style="margin-bottom:0.75rem;">ការវិវត្តនៃប្រព័ន្ធប្រឡងគ្រូបឋមសិក្សានៅកម្ពុជា (២០០០–២០២៦)</h3>
-          <div class="table-wrap">
-            <table class="modern-table">
-              <thead>
-                <tr><th>ដំណាក់កាល</th><th>ប្រព័ន្ធបណ្តុះបណ្តាល</th><th>ទម្រង់ប្រឡង</th><th>ព្រឹត្តិការណ៍សំខាន់</th></tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><span class="badge badge-neutral">២០០០–២០១០</span></td>
-                  <td>៩+២ និង ១២+២ (PTTC ១៦ កន្លែង, ២,៧២៦ ម៉ោង)</td>
-                  <td>សរសេរ៖ គណិត (១២០ នាទី), ខ្មែរ, វប្បធម៌ទូទៅ</td>
-                  <td>ច្បាប់អប់រំ ២០០៧, អនក្រ.១២៦ (២០០៨), ស្តង់ដាគ្រូ ២០១០</td>
-                </tr>
-                <tr>
-                  <td><span class="badge badge-primary">២០១១–២០១៧</span></td>
-                  <td>ពង្រីក ១២+២, បញ្ចប់ ៩+២, បង្កើត PTEC/BTEC (២០១៧)</td>
-                  <td>វិញ្ញាសាសរសេរតឹងរ៉ឹងក្រោមកំណែទម្រង់ ២០១៤–២០១៥</td>
-                  <td>សសរស្តម្ភ ៥ (២០១៤), TPAP ២០១៥, អនុក្រឹត្យ ១១៤</td>
-                </tr>
-                <tr>
-                  <td><span class="badge badge-warning">២០១៨–២០២៤</span></td>
-                  <td>១២+២ (PTTC) និង ១២+៤ (PTEC/BTEC) — MCS+MoEYS+ACU</td>
-                  <td>២ ដំណាក់កាល៖ QCM (២ ម៉ោង) + សរសេរខ្មែរ-គណិត</td>
-                  <td>ឆ្នាំ២០២៤៖ ជាប់ស្ថាពរ ១,៣៤៧ នាក់ (បេក្ខជន ៣៨,១៦៨ នាក់)</td>
-                </tr>
-                <tr>
-                  <td><span class="badge badge-success">២០២៥–២០២៦</span></td>
-                  <td>គ្រូកិច្ចព្រមព្រៀង (MCS+MoEYS+ACU+ERA) & ផ្ទៃក្នុង</td>
-                  <td>៣ វិញ្ញាសា (ខ្មែរ, គណិត, ចំណេះទូទៅ+អង់គ្លេស)</td>
-                  <td>បៀវត្ស ≥ ១,៥០០,០០០ រៀល/ខែ + ប.ស.ស. + បរិញ្ញាបត្រ ២០២៧</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
-    }
-
     $("#view-lessons").innerHTML = `
       <div class="section-head">
         <div>
-          <h2>មេរៀន និងឯកសារសង្ខេប</h2>
-          <p>បែងចែកប្រភេទច្បាស់លាស់ ងាយស្រួលអាន និងរៀនមុនធ្វើតេស្ត</p>
-        </div>
-        <div class="search-box">
-          ${ICONS.search}
-          <input id="lessonSearchInput" type="text" placeholder="ស្វែងរកមេរៀន ឬលំហាត់..." value="${esc(state.lessonSearch)}" />
+          <h2>ប្រវត្តិប្រឡង ២០០០–២០២៦</h2>
+          <p>ការវិវត្តនៃប្រព័ន្ធជ្រើសរើស និងកំណែទម្រង់ប្រឡងគ្រូបឋមសិក្សានៅកម្ពុជា</p>
         </div>
       </div>
 
-      <div class="pill-tabs">
-        ${tabs.map((t) => `<button class="pill-tab ${state.lessonTab === t.id ? "active" : ""}" data-ltab="${t.id}">${esc(t.label)}</button>`).join("")}
+      <div class="card">
+        <h3 style="margin-bottom:0.75rem;">តារាងសង្ខេបប្រវត្តិប្រឡងគ្រូបឋមសិក្សា (២០០០–២០២៦)</h3>
+        <div class="table-wrap">
+          <table class="modern-table">
+            <thead>
+              <tr><th>ដំណាក់កាល</th><th>ប្រព័ន្ធបណ្តុះបណ្តាល</th><th>ទម្រង់ប្រឡង</th><th>ព្រឹត្តិការណ៍សំខាន់</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="badge badge-neutral">២០០០–២០១០</span></td>
+                <td>៩+២ និង ១២+២ (PTTC ១៦ កន្លែង, ២,៧២៦ ម៉ោង)</td>
+                <td>សរសេរ៖ គណិត (១២០ នាទី), ខ្មែរ, វប្បធម៌ទូទៅ</td>
+                <td>ច្បាប់អប់រំ ២០០៧, អនក្រ.១២៦ (២០០៨), ស្តង់ដាគ្រូ ២០១០</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-primary">២០១១–២០១៧</span></td>
+                <td>ពង្រីក ១២+២, បញ្ចប់ ៩+២, បង្កើត PTEC/BTEC (២០១៧)</td>
+                <td>វិញ្ញាសាសរសេរតឹងរ៉ឹងក្រោមកំណែទម្រង់ ២០១៤–២០១៥</td>
+                <td>សសរស្តម្ភ ៥ (២០១៤), TPAP ២០១៥, អនុក្រឹត្យ ១១៤</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-warning">២០១៨–២០២៤</span></td>
+                <td>១២+២ (PTTC) និង ១២+៤ (PTEC/BTEC) — MCS+MoEYS+ACU</td>
+                <td>២ ដំណាក់កាល៖ QCM (២ ម៉ោង) + សរសេរខ្មែរ-គណិត</td>
+                <td>ឆ្នាំ២០២៤៖ ជាប់ស្ថាពរ ១,៣៤៧ នាក់ (បេក្ខជន ៣៨,១៦៨ នាក់)</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-success">២០២៥–២០២៦</span></td>
+                <td>គ្រូកិច្ចព្រមព្រៀង (MCS+MoEYS+ACU+ERA) & ផ្ទៃក្នុង</td>
+                <td>៣ វិញ្ញាសា (ខ្មែរ, គណិត, ចំណេះទូទៅ+អង់គ្លេស)</td>
+                <td>បៀវត្ស ≥ ១,៥០០,០០០ រៀល/ខែ + ប.ស.ស. + បរិញ្ញាបត្រ ២០២៧</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
-      <div id="lessonsContent">${contentHtml}</div>
-
+      ${hasPerm("tests") ? `
       <div class="spacer"></div>
       <div class="card" style="display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap;">
         <div>
-          <h3 style="margin-bottom:0.2rem;">អានមេរៀនរួចហើយមែនទេ?</h3>
+          <h3 style="margin-bottom:0.2rem;">ត្រៀមខ្លួនរួចរាល់ហើយមែនទេ?</h3>
           <p class="muted">សាកល្បងវាស់សមត្ថភាពជាមួយតេស្ត QCM ដោយមានសេចក្ដីពន្យល់ភ្លាមៗ។</p>
         </div>
         <button class="btn btn-primary btn-sm" id="lessonToTestBtn">ទៅកាន់ប្រភេទតេស្ត →</button>
-      </div>
+      </div>` : ""}
     `;
 
-    $$("[data-ltab]").forEach((btn) =>
-      btn.addEventListener("click", () => {
-        state.lessonTab = btn.dataset.ltab;
-        renderLessons();
-      })
-    );
-    $$("[data-acc]").forEach((btn) =>
-      btn.addEventListener("click", () => btn.closest(".lesson-card").classList.toggle("open"))
-    );
-    $("#lessonSearchInput").addEventListener("input", (e) => {
-      state.lessonSearch = e.target.value;
-      renderLessons();
-      const inp = $("#lessonSearchInput");
-      inp.focus();
-      inp.setSelectionRange(inp.value.length, inp.value.length);
-    });
-    $("#lessonToTestBtn").addEventListener("click", () => navigate("tests"));
+    const tbtn = $("#lessonToTestBtn");
+    if (tbtn) tbtn.addEventListener("click", () => navigate("tests"));
   }
 
   // ---------- 3. VIEW: TEST CATEGORIES ----------
