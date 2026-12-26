@@ -479,7 +479,7 @@
                 <td class="col-featured"><strong style="color:var(--primary);">ឥតកំណត់</strong></td>
               </tr>
               <tr>
-                <td>ឃ្លាំងសំណួរ QCM ពិត ២,១០០+</td>
+                <td>ឃ្លាំងសំណួរ QCM ពិត ${DATA.questions.length.toLocaleString()}+</td>
                 <td><span class="pt-yes">✓</span></td>
                 <td><span class="pt-yes">✓</span></td>
                 <td class="col-featured"><span class="pt-yes">✓</span></td>
@@ -1118,7 +1118,7 @@
       <div class="hero">
         <div class="hero-badge">${ICONS.sparkles} <span>MCS-MoEYS 2026 • ប្រព័ន្ធសិក្សា និងតេស្តទំនើប</span></div>
         <h1>កម្មវិធីត្រៀមប្រឡងគ្រូបឋមសិក្សា ពេញលេញ និងងាយយល់</h1>
-        <p>ចងក្រងផ្ទាល់ពីកម្រងឯកសារ ២៣ ច្បាប់៖ ប្រវត្តិ និងមគ្គុទ្ទេសក៍ប្រឡង ២០០០–២០២៦ ព្រមទាំងឃ្លាំងសំណួរពហុជ្រើសរើស QCM ចំនួន ${totalQ.toLocaleString()} សំណួរ មានសេចក្ដីពន្យល់ និងលំនាំធ្វើគណិតវិទ្យាងាយយល់។</p>
+        <p>ចងក្រងផ្ទាល់ពីកម្រងឯកសារ ២៣ ច្បាប់ និងឯកសារត្រៀមប្រឡង ៤០ ក្បាល (MoEYS/MCS 2026)៖ ប្រវត្តិប្រឡង ២០០០–២០២៦, ផែនទី <strong>${getMapStages().length} វគ្គ</strong> និងឃ្លាំងសំណួរ QCM ឥតជាន់គ្នា <strong>${totalQ.toLocaleString()} សំណួរ</strong> មានសេចក្ដីពន្យល់ និងលំនាំធ្វើគណិតវិទ្យាងាយយល់។</p>
         <div class="hero-actions">
           ${hasPerm("tests") ? `<button class="btn btn-primary" id="heroStartTests">${ICONS.check}<span>ចាប់ផ្ដើមធ្វើតេស្តឥឡូវ</span></button>` : ""}
           <button class="btn btn-secondary" id="heroInstallBtn"><span>ដំឡើងកម្មវិធីលើទូរស័ព្ទ</span></button>
@@ -1965,6 +1965,10 @@
   function init() {
     initTheme();
     initPWA();
+    const fEl = $("#footerStatsText");
+    if (fEl) {
+      fEl.textContent = `ចងក្រងពីឯកសារ MCS-MoEYS 2026 • សំណួរ QCM ឥតជាន់គ្នា ${DATA.questions.length.toLocaleString()} សំណួរ • ផែនទី ${getMapStages().length} វគ្គ • ប្រវត្តិប្រឡង ២០០០–២០២៦`;
+    }
     state.user = getSession();
     renderAccountArea();
     initAuthEvents();
