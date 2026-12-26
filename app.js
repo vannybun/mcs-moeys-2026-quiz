@@ -132,7 +132,7 @@
   // App State
   const state = {
     view: "guide",
-    lessonTab: "advMath",
+    lessonTab: "all",
     lessonSearch: "",
     historyFilter: "all",
     pendingCategory: null,
@@ -249,7 +249,7 @@
   const ALL_SECTIONS = ["guide", "lessons", "tests", "history"];
   const SECTION_LABELS = {
     guide: "១. ការណែនាំ",
-    lessons: "២. មេរៀន",
+    lessons: "២. ឯកសារសម្រាប់រៀន",
     tests: "៣. ប្រភេទតេស្ត",
     history: "៤. ប្រវត្តិតេស្ត",
     contact: "បន្តគណនី / ទំនាក់ទំនង",
@@ -1246,64 +1246,156 @@
     if (ghb) ghb.addEventListener("click", () => navigate("history"));
   }
 
-  // ---------- 2. VIEW: LESSONS (Exam History Only) ----------
+  // ---------- 2. VIEW: STUDY MATERIALS (40 PDFs + Exam History) ----------
   function renderLessons() {
+    const LIB = window.STUDY_LIBRARY || { rootUrl: "", categories: [], books: [] };
+    const catMap = {};
+    LIB.categories.forEach((c) => { catMap[c.id] = c; });
+
+    const tabs = [
+      { id: "all", label: `ទាំងអស់ (${LIB.books.length})` },
+      ...LIB.categories.map((c) => ({
+        id: c.id,
+        label: `${c.name} (${LIB.books.filter((b) => b.cat === c.id).length})`,
+      })),
+      { id: "roadmap", label: "ប្រវត្តិប្រឡង ២០០០–២០២៦" },
+    ];
+
+    const q = state.lessonSearch.trim().toLowerCase();
+    let contentHtml = "";
+
+    if (state.lessonTab === "roadmap") {
+      contentHtml = `
+        <div class="card">
+          <h3 style="margin-bottom:0.75rem;">តារាងសង្ខេបប្រវត្តិប្រឡងគ្រូបឋមសិក្សា (២០០០–២០២៦)</h3>
+          <div class="table-wrap">
+            <table class="modern-table">
+              <thead>
+                <tr><th>ដំណាក់កាល</th><th>ប្រព័ន្ធបណ្តុះបណ្តាល</th><th>ទម្រង់ប្រឡង</th><th>ព្រឹត្តិការណ៍សំខាន់</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="badge badge-neutral">២០០០–២០១០</span></td>
+                  <td>៩+២ និង ១២+២ (PTTC ១៦ កន្លែង, ២,៧២៦ ម៉ោង)</td>
+                  <td>សរសេរ៖ គណិត (១២០ នាទី), ខ្មែរ, វប្បធម៌ទូទៅ</td>
+                  <td>ច្បាប់អប់រំ ២០០៧, អនក្រ.១២៦ (២០០៨), ស្តង់ដាគ្រូ ២០១០</td>
+                </tr>
+                <tr>
+                  <td><span class="badge badge-primary">២០១១–២០១៧</span></td>
+                  <td>ពង្រីក ១២+២, បញ្ចប់ ៩+២, បង្កើត PTEC/BTEC (២០១៧)</td>
+                  <td>វិញ្ញាសាសរសេរតឹងរ៉ឹងក្រោមកំណែទម្រង់ ២០១៤–២០១៥</td>
+                  <td>សសរស្តម្ភ ៥ (២០១៤), TPAP ២០១៥, អនុក្រឹត្យ ១១៤</td>
+                </tr>
+                <tr>
+                  <td><span class="badge badge-warning">២០១៨–២០២៤</span></td>
+                  <td>១២+២ (PTTC) និង ១២+៤ (PTEC/BTEC) — MCS+MoEYS+ACU</td>
+                  <td>២ ដំណាក់កាល៖ QCM (២ ម៉ោង) + សរសេរខ្មែរ-គណិត</td>
+                  <td>ឆ្នាំ២០២៤៖ ជាប់ស្ថាពរ ១,៣៤៧ នាក់ (បេក្ខជន ៣៨,១៦៨ នាក់)</td>
+                </tr>
+                <tr>
+                  <td><span class="badge badge-success">២០២៥–២០២៦</span></td>
+                  <td>គ្រូកិច្ចព្រមព្រៀង (MCS+MoEYS+ACU+ERA) & ផ្ទៃក្នុង</td>
+                  <td>៣ វិញ្ញាសា (ខ្មែរ, គណិត, ចំណេះទូទៅ+អង់គ្លេស)</td>
+                  <td>បៀវត្ស ≥ ១,៥០០,០០០ រៀល/ខែ + ប.ស.ស. + បរិញ្ញាបត្រ ២០២៧</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    } else {
+      const filtered = LIB.books.filter((b) => {
+        const matchCat = state.lessonTab === "all" || b.cat === state.lessonTab;
+        const matchQ = !q || b.title.toLowerCase().includes(q) || (catMap[b.cat] && catMap[b.cat].name.toLowerCase().includes(q));
+        return matchCat && matchQ;
+      });
+      contentHtml = filtered.length
+        ? `<div class="grid-3">
+            ${filtered.map((b) => {
+              const cm = catMap[b.cat] || { name: "", color: "#4f46e5" };
+              const viewUrl = `https://drive.google.com/file/d/${b.id}/view`;
+              const dlUrl = `https://drive.google.com/uc?export=download&id=${b.id}`;
+              return `
+                <div class="card card-hover book-card">
+                  <div class="book-top">
+                    <div class="book-icon" style="background:${cm.color};">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                      <span>PDF</span>
+                    </div>
+                    <span class="badge badge-neutral">${esc(b.size)}</span>
+                  </div>
+                  <div class="book-title">${esc(b.title)}</div>
+                  <div class="book-meta">
+                    <span class="badge" style="background:${cm.color}1a; color:${cm.color};">${esc(cm.name)}</span>
+                  </div>
+                  <div class="book-actions">
+                    <a href="${viewUrl}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                      <span>មើល</span>
+                    </a>
+                    <a href="${dlUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                      <span>ទាញយក</span>
+                    </a>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>`
+        : `<div class="card" style="text-align:center; padding:2rem;">រកមិនឃើញសៀវភៅត្រូវនឹងពាក្យស្វែងរក "${esc(q)}" ទេ។</div>`;
+    }
+
     $("#view-lessons").innerHTML = `
       <div class="section-head">
         <div>
-          <h2>ប្រវត្តិប្រឡង ២០០០–២០២៦</h2>
-          <p>ការវិវត្តនៃប្រព័ន្ធជ្រើសរើស និងកំណែទម្រង់ប្រឡងគ្រូបឋមសិក្សានៅកម្ពុជា</p>
+          <h2>ឯកសារសម្រាប់រៀន (${LIB.books.length} សៀវភៅ PDF)</h2>
+          <p>សៀវភៅផ្លូវការ MoEYS/MCS — បែងចែកជា ៥ ប្រភេទ ងាយស្រួលមើល និងទាញយកផ្ទាល់</p>
+        </div>
+        <a href="${LIB.rootUrl}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">បើកថត Drive ទាំងមូល ↗</a>
+      </div>
+
+      <div class="lib-toolbar">
+        <div class="search-box">
+          ${ICONS.search}
+          <input id="lessonSearchInput" type="text" placeholder="ស្វែងរកសៀវភៅ ឬឯកសារ..." value="${esc(state.lessonSearch)}" />
         </div>
       </div>
 
-      <div class="card">
-        <h3 style="margin-bottom:0.75rem;">តារាងសង្ខេបប្រវត្តិប្រឡងគ្រូបឋមសិក្សា (២០០០–២០២៦)</h3>
-        <div class="table-wrap">
-          <table class="modern-table">
-            <thead>
-              <tr><th>ដំណាក់កាល</th><th>ប្រព័ន្ធបណ្តុះបណ្តាល</th><th>ទម្រង់ប្រឡង</th><th>ព្រឹត្តិការណ៍សំខាន់</th></tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><span class="badge badge-neutral">២០០០–២០១០</span></td>
-                <td>៩+២ និង ១២+២ (PTTC ១៦ កន្លែង, ២,៧២៦ ម៉ោង)</td>
-                <td>សរសេរ៖ គណិត (១២០ នាទី), ខ្មែរ, វប្បធម៌ទូទៅ</td>
-                <td>ច្បាប់អប់រំ ២០០៧, អនក្រ.១២៦ (២០០៨), ស្តង់ដាគ្រូ ២០១០</td>
-              </tr>
-              <tr>
-                <td><span class="badge badge-primary">២០១១–២០១៧</span></td>
-                <td>ពង្រីក ១២+២, បញ្ចប់ ៩+២, បង្កើត PTEC/BTEC (២០១៧)</td>
-                <td>វិញ្ញាសាសរសេរតឹងរ៉ឹងក្រោមកំណែទម្រង់ ២០១៤–២០១៥</td>
-                <td>សសរស្តម្ភ ៥ (២០១៤), TPAP ២០១៥, អនុក្រឹត្យ ១១៤</td>
-              </tr>
-              <tr>
-                <td><span class="badge badge-warning">២០១៨–២០២៤</span></td>
-                <td>១២+២ (PTTC) និង ១២+៤ (PTEC/BTEC) — MCS+MoEYS+ACU</td>
-                <td>២ ដំណាក់កាល៖ QCM (២ ម៉ោង) + សរសេរខ្មែរ-គណិត</td>
-                <td>ឆ្នាំ២០២៤៖ ជាប់ស្ថាពរ ១,៣៤៧ នាក់ (បេក្ខជន ៣៨,១៦៨ នាក់)</td>
-              </tr>
-              <tr>
-                <td><span class="badge badge-success">២០២៥–២០២៦</span></td>
-                <td>គ្រូកិច្ចព្រមព្រៀង (MCS+MoEYS+ACU+ERA) & ផ្ទៃក្នុង</td>
-                <td>៣ វិញ្ញាសា (ខ្មែរ, គណិត, ចំណេះទូទៅ+អង់គ្លេស)</td>
-                <td>បៀវត្ស ≥ ១,៥០០,០០០ រៀល/ខែ + ប.ស.ស. + បរិញ្ញាបត្រ ២០២៧</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+      <div class="pill-tabs">
+        ${tabs.map((t) => `<button class="pill-tab ${state.lessonTab === t.id ? "active" : ""}" data-ltab="${t.id}">${esc(t.label)}</button>`).join("")}
       </div>
+
+      <div>${contentHtml}</div>
 
       ${hasPerm("tests") ? `
       <div class="spacer"></div>
       <div class="card" style="display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap;">
         <div>
-          <h3 style="margin-bottom:0.2rem;">ត្រៀមខ្លួនរួចរាល់ហើយមែនទេ?</h3>
-          <p class="muted">សាកល្បងវាស់សមត្ថភាពជាមួយតេស្ត QCM ដោយមានសេចក្ដីពន្យល់ភ្លាមៗ។</p>
+          <h3 style="margin-bottom:0.2rem;">អានសៀវភៅរួចហើយមែនទេ?</h3>
+          <p class="muted">សាកល្បងវាស់សមត្ថភាពជាមួយឃ្លាំងសំណួរ QCM ចំនួន <strong>${DATA.questions.length.toLocaleString()} សំណួរ</strong>។</p>
         </div>
         <button class="btn btn-primary btn-sm" id="lessonToTestBtn">ទៅកាន់ប្រភេទតេស្ត →</button>
       </div>` : ""}
     `;
 
+    $$("[data-ltab]").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        state.lessonTab = btn.dataset.ltab;
+        renderLessons();
+      })
+    );
+    const sinp = $("#lessonSearchInput");
+    if (sinp) {
+      sinp.addEventListener("input", (e) => {
+        state.lessonSearch = e.target.value;
+        renderLessons();
+        const nextInp = $("#lessonSearchInput");
+        if (nextInp) {
+          nextInp.focus();
+          nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length);
+        }
+      });
+    }
     const tbtn = $("#lessonToTestBtn");
     if (tbtn) tbtn.addEventListener("click", () => navigate("tests"));
   }
