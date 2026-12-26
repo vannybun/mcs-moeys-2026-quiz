@@ -489,6 +489,17 @@
 
       <div class="pricing-grid">
         <div class="price-card">
+          <span class="badge badge-neutral">កញ្ចប់សាកល្បង</span>
+          <div class="price-amount">$1</div>
+          <div class="price-period">ក្នុងរយៈពេល <strong>២ ខែ</strong> (៦០ ថ្ងៃ)</div>
+          <ul class="price-list">
+            <li><span class="ck">✓</span><span>ប្រើបានពេញ ២ ខែលើគ្រប់ឧបករណ៍</span></li>
+            <li><span class="ck">✓</span><span>ឃ្លាំងសំណួរ QCM ពិត <strong>២,១០០+ សំណួរ</strong></span></li>
+            <li><span class="ck">✓</span><span>សេចក្ដីពន្យល់ & លំនាំធ្វើគណិតវិទ្យាងាយយល់</span></li>
+            <li><span class="ck">✓</span><span>ប្រវត្តិតេស្តឯកជនផ្ទាល់ខ្លួន</span></li>
+          </ul>
+        </div>
+        <div class="price-card">
           <span class="badge badge-neutral">កញ្ចប់ស្តង់ដា</span>
           <div class="price-amount">$5</div>
           <div class="price-period">ក្នុងរយៈពេល <strong>១ ឆ្នាំ</strong> (៣៦៥ ថ្ងៃ)</div>
