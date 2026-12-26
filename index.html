@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="km" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>កម្មវិធីត្រៀមប្រឡងគ្រូបឋមសិក្សា MCS-MoEYS 2026</title>
+  <meta name="description" content="កម្មវិធីសិក្សា និងតេស្តពហុជ្រើសរើស (QCM) ត្រៀមប្រឡងគ្រូបឋមសិក្សា ផ្អែកលើកម្រងឯកសារ MCS-MoEYS 2026" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Ambient background blobs -->
+  <div class="bg-orb orb-1" aria-hidden="true"></div>
+  <div class="bg-orb orb-2" aria-hidden="true"></div>
+
+  <!-- Sticky Glassmorphic Navigation -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#guide" class="brand" data-nav="guide">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+            <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">MCS-MoEYS 2026</span>
+          <span class="brand-sub">ត្រៀមប្រឡងគ្រូបឋមសិក្សា</span>
+        </div>
+      </a>
+
+      <nav class="main-nav" aria-label="Primary">
+        <button class="nav-btn active" data-nav="guide">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+          <span>ការណែនាំ</span>
+        </button>
+        <button class="nav-btn" data-nav="lessons">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>មេរៀន</span>
+        </button>
+        <button class="nav-btn" data-nav="tests">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>ប្រភេទតេស្ត</span>
+        </button>
+        <button class="nav-btn" data-nav="history">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          <span>ប្រវត្តិតេស្ត</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="themeToggle" class="icon-btn" title="ប្ដូរពន្លឺ / ងងឹត" aria-label="Toggle theme">
+          <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+        <div id="accountArea"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="container">
+    <!-- 1. GUIDE / INTRODUCTION VIEW -->
+    <section id="view-guide" class="view active"></section>
+
+    <!-- 2. LESSONS VIEW -->
+    <section id="view-lessons" class="view"></section>
+
+    <!-- 3. TEST TYPES VIEW -->
+    <section id="view-tests" class="view"></section>
+
+    <!-- 3B. ACTIVE QUIZ RUNNER VIEW -->
+    <section id="view-quiz" class="view"></section>
+
+    <!-- 4. HISTORY & ANALYTICS VIEW -->
+    <section id="view-history" class="view"></section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-nav" aria-label="Mobile Navigation">
+    <button class="mnav-btn active" data-nav="guide">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+      <span>ការណែនាំ</span>
+    </button>
+    <button class="mnav-btn" data-nav="lessons">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span>មេរៀន</span>
+    </button>
+    <button class="mnav-btn" data-nav="tests">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <span>តេស្ត</span>
+    </button>
+    <button class="mnav-btn" data-nav="history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+      <span>ប្រវត្តិ</span>
+    </button>
+  </nav>
+
+  <!-- Authentication Modal -->
+  <div id="authModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-card">
+      <button class="modal-close" id="authModalClose" aria-label="Close">×</button>
+      <div class="modal-header">
+        <div class="auth-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>គណនីឯកជន — មើលឃើញតែម្ចាស់</span>
+        </div>
+        <h2 id="authModalTitle">ចូលប្រើប្រាស់គណនី</h2>
+        <p id="authModalSub">សូមចូលគណនី ឬបង្កើតគណនីថ្មី ដើម្បីចាប់ផ្ដើមធ្វើតេស្ត និងរក្សាទុកប្រវត្តិសិក្សាផ្ទាល់ខ្លួន។</p>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-auth-tab="login">ចូលគណនី</button>
+        <button class="auth-tab" data-auth-tab="register">បង្កើតគណនីថ្មី</button>
+      </div>
+
+      <form id="loginForm" class="auth-form">
+        <div class="field">
+          <label for="loginUsername">ឈ្មោះគណនី (Username)</label>
+          <input id="loginUsername" type="text" placeholder="ឧ. sokha_teacher" required autocomplete="username" />
+        </div>
+        <div class="field">
+          <label for="loginPassword">ពាក្យសម្ងាត់ (Password)</label>
+          <input id="loginPassword" type="password" placeholder="បញ្ចូលពាក្យសម្ងាត់" required autocomplete="current-password" />
+        </div>
+        <div id="loginError" class="form-error hidden"></div>
+        <button type="submit" class="btn btn-primary btn-block">ចូលគណនី</button>
+      </form>
+
+      <form id="registerForm" class="auth-form hidden">
+        <div class="field">
+          <label for="regName">ឈ្មោះពេញ (សម្រាប់បង្ហាញ)</label>
+          <input id="regName" type="text" placeholder="ឧ. សុខា វិសាល" required />
+        </div>
+        <div class="field">
+          <label for="regUsername">ឈ្មោះគណនី (Username)</label>
+          <input id="regUsername" type="text" placeholder="អក្សរអង់គ្លេស ឬលេខ គ្មានដកឃ្លា" required minlength="3" autocomplete="username" />
+        </div>
+        <div class="field">
+          <label for="regPassword">ពាក្យសម្ងាត់ (យ៉ាងតិច ៤ តួ)</label>
+          <input id="regPassword" type="password" placeholder="បង្កើតពាក្យសម្ងាត់សម្ងាត់" required minlength="4" autocomplete="new-password" />
+        </div>
+        <div class="field">
+          <label for="regTarget">គោលដៅប្រឡង</label>
+          <select id="regTarget">
+            <option value="ប្រឡងក្របខ័ណ្ឌគ្រូបឋមសិក្សា (១២+២ / ១២+៤)">ប្រឡងក្របខ័ណ្ឌគ្រូបឋមសិក្សា (១២+២ / ១២+៤)</option>
+            <option value="ប្រឡងគ្រូបង្រៀនផ្អែកលើកិច្ចព្រមព្រៀង">ប្រឡងគ្រូបង្រៀនផ្អែកលើកិច្ចព្រមព្រៀង</option>
+            <option value="ប្រឡងផ្ទៃក្នុងប្តូរក្របខ័ណ្ឌ">ប្រឡងផ្ទៃក្នុងប្តូរក្របខ័ណ្ឌ</option>
+          </select>
+        </div>
+        <div id="regError" class="form-error hidden"></div>
+        <button type="submit" class="btn btn-primary btn-block">បង្កើតគណនី និងចូលប្រើ</button>
+      </form>
+
+      <div class="auth-privacy-note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>ពាក្យសម្ងាត់ត្រូវបានបំប្លែងកូដសម្ងាត់ (SHA-256)។ ប្រវត្តិតេស្ត និងពិន្ទុរបស់អ្នកត្រូវបានបែងចែកដាច់ដោយឡែក មើលឃើញតែម្ចាស់គណនីប៉ុណ្ណោះ។</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quiz Setup Modal -->
+  <div id="quizSetupModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <button class="modal-close" id="quizSetupClose" aria-label="Close">×</button>
+      <div id="quizSetupBody"></div>
+    </div>
+  </div>
+
+  <!-- Attempt Detail Review Modal -->
+  <div id="reviewModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-lg">
+      <button class="modal-close" id="reviewModalClose" aria-label="Close">×</button>
+      <div id="reviewModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <p><strong>កម្រងឯកសារត្រៀមប្រឡងគ្រូបឋមសិក្សា (MCS-MoEYS 2026)</strong> — រក្សាទុកទិន្នន័យសិក្សាឯកជនក្នុងម៉ាស៊ីនរបស់អ្នក</p>
+      <p class="footer-muted">ទាញយកដោយផ្ទាល់ពីឯកសារ Word ២៣ ច្បាប់ • មានសំណួរ QCM ពិត ២,១០០ សំណួរ + គំរូតែងសេចក្ដី ៥ + គណិតកម្រិតខ្ពស់ ២០</p>
+    </div>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
