@@ -1,9 +1,10 @@
-const CACHE_NAME = "mcs-moeys-2026-v2";
+const CACHE_NAME = "mcs-moeys-2026-v3";
 const ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./config.js",
+  "./library.js",
   "./app.js",
   "./manifest.json",
   "./assets/icon.svg",
