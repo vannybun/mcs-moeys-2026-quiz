@@ -1317,6 +1317,27 @@
       ? `<div class="quiz-timer ${qz.remainingSec <= 60 ? "warn" : ""}">${ICONS.clock} <span id="quizTimerText">${formatDuration(qz.remainingSec)}</span></div>`
       : `<div class="quiz-timer">${ICONS.clock} <span>គ្មានកំណត់ម៉ោង</span></div>`;
 
+    // Compute live streak of consecutive correct answers up to current
+    let streak = 0;
+    for (let k = qz.index; k >= 0; k--) {
+      if (qz.answers[k] !== undefined && qz.answers[k] === qz.questions[k].ans) streak++;
+      else if (qz.answers[k] !== undefined) break;
+    }
+    const streakHtml = streak >= 2 ? `<span class="streak-pill">🔥 ត្រូវជាប់ ${streak}</span>` : "";
+
+    // Mini clickable progress dots
+    const dotsHtml = `
+      <div class="q-dots" aria-label="Question progress">
+        ${qz.questions.map((qq, idx) => {
+          const a = qz.answers[idx];
+          let cls = "q-dot";
+          if (idx === qz.index) cls += " current";
+          else if (a !== undefined) cls += (a === qq.ans ? " done-ok" : " done-bad");
+          return `<button type="button" class="${cls}" data-jump="${idx}">${idx + 1}</button>`;
+        }).join("")}
+      </div>
+    `;
+
     let expHtml = "";
     if (answered) {
       const correctLetter = OPT_LETTERS[item.ans];
@@ -1340,13 +1361,17 @@
           ${timerHtml}
         </div>
 
-        <div class="progress-bar" style="margin-bottom:1.15rem;">
+        <div class="progress-bar" style="margin-bottom:0.55rem;">
           <div class="progress-fill" style="width:${pct}%; background:${qz.meta.color};"></div>
         </div>
+        ${dotsHtml}
 
         <div class="card quiz-card">
           <div class="q-meta">
-            <span class="badge badge-primary">${esc(getCategoryMeta(item.cat).short)}</span>
+            <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
+              <span class="badge badge-primary">${esc(getCategoryMeta(item.cat).short)}</span>
+              ${streakHtml}
+            </div>
             ${item.hard ? `<span class="badge badge-danger">កម្រិតជម្រុះពិបាក</span>` : `<span class="badge badge-neutral">ភាគទី ${esc(item.src)}</span>`}
           </div>
           <div class="q-text">${esc(item.q)}</div>
@@ -1389,7 +1414,20 @@
 
     $$("[data-opt]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        qz.answers[qz.index] = Number(btn.dataset.opt);
+        const chosenIdx = Number(btn.dataset.opt);
+        qz.answers[qz.index] = chosenIdx;
+        if (navigator.vibrate) {
+          try {
+            navigator.vibrate(chosenIdx === item.ans ? 18 : [25, 35, 25]);
+          } catch (_) {}
+        }
+        renderQuizQuestion();
+      });
+    });
+
+    $$("[data-jump]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        qz.index = Number(btn.dataset.jump);
         renderQuizQuestion();
       });
     });
