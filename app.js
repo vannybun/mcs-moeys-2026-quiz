@@ -269,7 +269,7 @@
     if (section === "contact") return true; // តែងតែអាចមើលទំព័រទំនាក់ទំនងបន្តគណនីបាន
     if (!state.user) return true;
     if (isUserExpired()) return false;
-    const key = section === "quiz" ? "tests" : section;
+    const key = (section === "quiz" || section === "map") ? "tests" : section;
     return getUserPerms().includes(key);
   }
 
@@ -684,6 +684,166 @@
     if (rb) rb.addEventListener("click", () => navigate("contact"));
   }
 
+  // ---------- DETERMINISTIC 42-STAGE MIXED MAP (50 Q per stage = all 2,100 Q) ----------
+  const MAP_STAGE_SIZE = 50;
+  const MAP_PASS_PCT = 60;
+  let _cachedMapStages = null;
+
+  function seededShuffle(arr, seed) {
+    const a = arr.slice();
+    let s = seed >>> 0;
+    const rand = () => {
+      s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function getMapStages() {
+    if (_cachedMapStages) return _cachedMapStages;
+    const mixed = seededShuffle(DATA.questions, 2026042);
+    const stages = [];
+    for (let i = 0; i < mixed.length; i += MAP_STAGE_SIZE) {
+      const num = stages.length + 1;
+      const chunk = mixed.slice(i, i + MAP_STAGE_SIZE);
+      stages.push({
+        num,
+        id: `map_stage_${num}`,
+        name: `វគ្គទី ${num}`,
+        rangeLabel: `សំណួរ ${i + 1}–${i + chunk.length}`,
+        questions: chunk,
+      });
+    }
+    _cachedMapStages = stages;
+    return stages;
+  }
+
+  function getStageProgress(hist) {
+    const stages = getMapStages();
+    let clearedCount = 0;
+    let totalStars = 0;
+    const map = {};
+    let highestUnlocked = 1;
+
+    stages.forEach((st) => {
+      const attempts = hist.filter((h) => h.catId === st.id);
+      const best = attempts.length ? Math.max(...attempts.map((a) => a.pct)) : null;
+      const cleared = best !== null && best >= MAP_PASS_PCT;
+      const stars = best === null ? 0 : best >= 90 ? 3 : best >= 75 ? 2 : best >= MAP_PASS_PCT ? 1 : 0;
+      if (cleared) {
+        clearedCount++;
+        totalStars += stars;
+        highestUnlocked = Math.max(highestUnlocked, st.num + 1);
+      }
+      map[st.num] = { attempts: attempts.length, best, cleared, stars };
+    });
+
+    return { stages, map, clearedCount, totalStars, highestUnlocked: Math.min(highestUnlocked, stages.length) };
+  }
+
+  function renderMap() {
+    const hist = state.user ? getUserHistory() : [];
+    const prog = getStageProgress(hist);
+    const totalStages = prog.stages.length;
+    const pctDone = Math.round((prog.clearedCount / totalStages) * 100);
+    const maxStars = totalStages * 3;
+
+    $("#view-map").innerHTML = `
+      <div class="quiz-topbar" style="position:static; background:transparent; border:none; padding:0; margin-bottom:0.85rem;">
+        <button class="btn btn-secondary btn-sm" id="mapBackBtn">← ត្រឡប់ទៅប្រភេទតេស្ត</button>
+        <span class="badge badge-primary">លក្ខខណ្ឌឆ្លងវគ្គ៖ ≥ ${MAP_PASS_PCT}%</span>
+      </div>
+
+      <div class="map-hero">
+        <h2>🗺️ តេស្តតាមលំដាប់លំដោយ (ពីដើមដល់ចប់)</h2>
+        <p>បែងចែកជា <strong>${totalStages} វគ្គ</strong> (១ វគ្គ = <strong>${MAP_STAGE_SIZE} សំណួរចម្រុះ</strong> គ្រប់មុខវិជ្ជា) គ្របដណ្តប់សំណួរទាំងអស់ <strong>${DATA.questions.length.toLocaleString()} សំណួរ</strong>។ ឆ្លងវគ្គនីមួយៗបាន ≥ ${MAP_PASS_PCT}% ដើម្បីដោះសោវគ្គបន្ទាប់!</p>
+        <div class="map-stats-row">
+          <span class="map-stat-chip">✓ ឆ្លងបាន៖ ${prog.clearedCount} / ${totalStages} វគ្គ</span>
+          <span class="map-stat-chip">⭐ ផ្កាយ៖ ${prog.totalStars} / ${maxStars}</span>
+          <span class="map-stat-chip">🔓 កំពុងបើកដល់៖ វគ្គទី ${prog.highestUnlocked}</span>
+        </div>
+        <div class="progress-bar" style="background:rgba(255,255,255,0.2);">
+          <div class="progress-fill" style="width:${pctDone}%; background:#34d399;"></div>
+        </div>
+      </div>
+
+      <div class="map-grid">
+        ${prog.stages.map((st) => {
+          const ps = prog.map[st.num];
+          const unlocked = st.num <= prog.highestUnlocked || ps.attempts > 0;
+          let cls = "stage-node ";
+          let badgeText = String(st.num);
+          let starsHtml = "";
+          let subText = st.rangeLabel;
+
+          if (ps.cleared) {
+            cls += "cleared";
+            badgeText = "✓";
+            starsHtml = "⭐".repeat(ps.stars);
+            subText = `ខ្ពស់បំផុត ${ps.best}%`;
+          } else if (unlocked) {
+            cls += "current";
+            starsHtml = ps.best !== null ? `ធ្លាក់ ${ps.best}%` : "ចុចចាប់ផ្ដើម";
+          } else {
+            cls += "locked";
+            badgeText = "🔒";
+            starsHtml = "ជាប់សោ";
+          }
+
+          return `
+            <button type="button" class="${cls}" data-stage-num="${st.num}" ${!unlocked ? "disabled" : ""}>
+              <div class="stage-badge-num">${badgeText}</div>
+              <div class="stage-title">${esc(st.name)}</div>
+              <div class="stage-sub">${esc(subText)}</div>
+              <div class="stage-stars">${starsHtml}</div>
+            </button>
+          `;
+        }).join("")}
+      </div>
+    `;
+
+    $("#mapBackBtn").addEventListener("click", () => navigate("tests"));
+    $$("[data-stage-num]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!state.user) {
+          state.pendingCategory = "map_open";
+          openAuthModal("register", "សូមចូលគណនី ឬបង្កើតគណនីថ្មី ដើម្បីចាប់ផ្ដើមផែនទីវគ្គ និងរក្សាទុកវឌ្ឍនភាពផ្ទាល់ខ្លួន!");
+          return;
+        }
+        const num = Number(btn.dataset.stageNum);
+        const st = getMapStages().find((x) => x.num === num);
+        if (!st) return;
+        startStageQuiz(st);
+      });
+    });
+  }
+
+  function startStageQuiz(stage) {
+    state.quiz = {
+      catId: stage.id,
+      stageNum: stage.num,
+      meta: {
+        id: stage.id,
+        name: `ផែនទី — ${stage.name}`,
+        short: `ផែនទី ${stage.name}`,
+        color: "#4f46e5",
+      },
+      questions: stage.questions.slice(),
+      index: 0,
+      answers: {},
+      startedAt: Date.now(),
+      remainingSec: null,
+      finished: false,
+    };
+    if (state.timerId) { clearInterval(state.timerId); state.timerId = null; }
+    navigate("quiz");
+    renderQuizQuestion();
+  }
+
   // ---------- Navigation ----------
   function navigate(view) {
     if (view !== "quiz" && state.timerId) {
@@ -694,7 +854,7 @@
     $$(".view").forEach((v) => v.classList.remove("active"));
     $(`#view-${view}`).classList.add("active");
 
-    const navTarget = view === "quiz" ? "tests" : view;
+    const navTarget = (view === "quiz" || view === "map") ? "tests" : view;
     applyNavPermissions();
     $$(".nav-btn, .mnav-btn").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.nav === navTarget);
@@ -717,6 +877,7 @@
     if (view === "guide") renderGuide();
     if (view === "lessons") renderLessons();
     if (view === "tests") renderTests();
+    if (view === "map") renderMap();
     if (view === "history") renderHistory();
 
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -830,7 +991,8 @@
           e.target.reset();
           btn.disabled = false;
           showToast(`សូមស្វាគមន៍ ${res.user.name}! (Google Sheet)`);
-          if (pending && hasPerm("tests")) openQuizSetup(pending);
+          if (pending === "map_open" && hasPerm("tests")) navigate("map");
+          else if (pending && hasPerm("tests")) openQuizSetup(pending);
           else {
             const nextView = hasPerm(state.view) ? state.view : (firstAllowedSection() || "guide");
             navigate(nextView);
@@ -1162,6 +1324,15 @@
       </div>
 
       <div class="grid-3">
+        <div class="card map-featured-card">
+          <div>
+            <span class="hero-badge" style="margin-bottom:0.5rem;">🗺️ ថ្មី • ផែនទី ${getMapStages().length} វគ្គ × ${MAP_STAGE_SIZE} សំណួរចម្រុះ</span>
+            <h3>តេស្តតាមលំដាប់លំដោយ ពីដើមដល់ចប់</h3>
+            <p>រៀបចំជាផែនទីដំណាក់កាលគ្របដណ្តប់សំណួរទាំងអស់ ${DATA.questions.length.toLocaleString()} សំណួរ (៥០ សំណួរចម្រុះ/វគ្គ)។ ឆ្លងវគ្គ ≥ ${MAP_PASS_PCT}% ដើម្បីដោះសោវគ្គបន្ទាប់!</p>
+          </div>
+          <button class="btn btn-primary" id="openStageMapBtn">បើកផែនទីវគ្គ →</button>
+        </div>
+
         ${cardsData.map((c) => {
           const poolCount = getCategoryPool(c.id).length;
           const catStat = stats && stats.byCat[c.id] ? stats.byCat[c.id] : null;
@@ -1203,6 +1374,16 @@
 
     const lbtn = $("#testsLoginBtn");
     if (lbtn) lbtn.addEventListener("click", () => openAuthModal("login"));
+
+    const mbtn = $("#openStageMapBtn");
+    if (mbtn) mbtn.addEventListener("click", () => {
+      if (!state.user) {
+        state.pendingCategory = "map_open";
+        openAuthModal("register", "ដើម្បីលេងផែនទីវគ្គ និងរក្សាទុកវឌ្ឍនភាពផ្ទាល់ខ្លួន សូមបង្កើតគណនី ឬចូលគណនីជាមុន។");
+        return;
+      }
+      navigate("map");
+    });
 
     $$("[data-start-cat]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1482,11 +1663,19 @@
 
   function renderQuizResult() {
     const r = state.quiz.record;
+    const isStage = Boolean(state.quiz.stageNum);
+    const stageNum = state.quiz.stageNum || 0;
+    const nextStage = isStage ? getMapStages().find((s) => s.num === stageNum + 1) : null;
+    const passedStage = isStage && r.pct >= MAP_PASS_PCT;
     const ringColor = r.pct >= 70 ? "#10b981" : r.pct >= 50 ? "#f59e0b" : "#ef4444";
-    const msg = r.pct >= 80
+    const msg = passedStage && nextStage
+      ? `🎉 អបអរសាទរ! អ្នកបានឆ្លង វគ្គទី ${stageNum} ហើយដោះសោ វគ្គទី ${stageNum + 1} រួចរាល់!`
+      : r.pct >= 80
       ? "ល្អប្រសើរណាស់! អ្នកមានមូលដ្ឋានគ្រឹះរឹងមាំ!"
       : r.pct >= 60
       ? "ល្អ! បន្តហ្វឹកហាត់បន្ថែមដើម្បីឈានដល់ ៨០%+។"
+      : isStage
+      ? `ត្រូវការយ៉ាងតិច ${MAP_PASS_PCT}% ដើម្បីដោះសោវគ្គបន្ទាប់។ សូមសាកល្បងម្ដងទៀត!`
       : "កុំបោះបង់! សូមពិនិត្យមេរៀន និងលំនាំធ្វើខាងក្រោមឡើងវិញ។";
 
     $("#view-quiz").innerHTML = `
@@ -1505,15 +1694,27 @@
           <span class="badge badge-neutral">រយៈពេល៖ ${formatDuration(r.durationSec)}</span>
         </div>
         <div style="display:flex; justify-content:center; gap:0.75rem; flex-wrap:wrap;">
-          <button class="btn btn-primary" id="resReviewBtn">ពិនិត្យចម្លើយ និងពន្យល់</button>
+          ${passedStage && nextStage ? `<button class="btn btn-primary" id="resNextStageBtn">ទៅ ${esc(nextStage.name)} →</button>` : ""}
+          <button class="btn ${passedStage && nextStage ? "btn-secondary" : "btn-primary"}" id="resReviewBtn">ពិនិត្យចម្លើយ និងពន្យល់</button>
           <button class="btn btn-secondary" id="resRetryBtn">តេស្តម្ដងទៀត</button>
-          <button class="btn btn-secondary" id="resHistoryBtn">មើលប្រវត្តិតេស្ត →</button>
+          ${isStage ? `<button class="btn btn-secondary" id="resMapBtn">ត្រឡប់ទៅផែនទីវគ្គ</button>` : `<button class="btn btn-secondary" id="resHistoryBtn">មើលប្រវត្តិតេស្ត →</button>`}
         </div>
       </div>
     `;
+    const nsb = $("#resNextStageBtn");
+    if (nsb && nextStage) nsb.addEventListener("click", () => startStageQuiz(nextStage));
+    const mb = $("#resMapBtn");
+    if (mb) mb.addEventListener("click", () => navigate("map"));
     $("#resReviewBtn").addEventListener("click", () => openReviewModal(r));
-    $("#resRetryBtn").addEventListener("click", () => openQuizSetup(r.catId));
-    $("#resHistoryBtn").addEventListener("click", () => navigate("history"));
+    $("#resRetryBtn").addEventListener("click", () => {
+      if (isStage) {
+        const curStage = getMapStages().find((s) => s.num === stageNum);
+        if (curStage) return startStageQuiz(curStage);
+      }
+      openQuizSetup(r.catId);
+    });
+    const hb = $("#resHistoryBtn");
+    if (hb) hb.addEventListener("click", () => navigate("history"));
   }
 
   // ---------- 4. VIEW: PRIVATE HISTORY & ANALYTICS ----------
