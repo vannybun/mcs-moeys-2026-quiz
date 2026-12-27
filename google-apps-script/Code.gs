@@ -51,7 +51,7 @@ function isAdminRole(val) {
 const DURATION_LIST = [
   "១ ថ្ងៃ", "២ ថ្ងៃ", "៣ ថ្ងៃ", "៥ ថ្ងៃ",
   "១ សប្តាហ៍", "២ សប្តាហ៍",
-  "១ ខែ", "២ ខែ", "៣ ខែ", "៦ ខែ",
+  "១ ខែ", "២ ខែ", "៣ ខែ", "៥ ខែ", "៦ ខែ",
   "១ ឆ្នាំ", "២ ឆ្នាំ",
   "មិនកំណត់"
 ];
@@ -70,6 +70,7 @@ function calcExpiryFromDuration(label) {
   else if (s === "១ ខែ") d.setMonth(d.getMonth() + 1);
   else if (s === "២ ខែ") d.setMonth(d.getMonth() + 2);
   else if (s === "៣ ខែ") d.setMonth(d.getMonth() + 3);
+  else if (s === "៥ ខែ") d.setMonth(d.getMonth() + 5);
   else if (s === "៦ ខែ") d.setMonth(d.getMonth() + 6);
   else if (s === "១ ឆ្នាំ") d.setFullYear(d.getFullYear() + 1);
   else if (s === "២ ឆ្នាំ") d.setFullYear(d.getFullYear() + 2);
