@@ -34,8 +34,19 @@ const USER_HEADERS = [
   "៣. ប្រភេទតេស្ត",
   "៤. ប្រវត្តិតេស្ត",
   "កំណត់រយៈពេល",
-  "ថ្ងៃផុតកំណត់ (ស្វ័យប្រវត្តិ)"
+  "ថ្ងៃផុតកំណត់ (ស្វ័យប្រវត្តិ)",
+  "តួនាទី (Role)"
 ];
+
+const MASTER_USERNAME = "bunvanny";
+const MASTER_NAME = "ប៊ុន វណ្ណនី (Admin)";
+const MASTER_SALT = "9b9366bf-2a7e-493e-98a9-c2008d3b3440";
+const MASTER_HASH = "58ec174dbfd81565effa9fafec7121da5c3605952c225d0db9c09bf6f1585e38";
+
+function isAdminRole(val) {
+  const s = String(val || "").trim().toLowerCase();
+  return s === "admin" || s === "គណនីមេ";
+}
 
 const DURATION_LIST = [
   "១ ថ្ងៃ", "២ ថ្ងៃ", "៣ ថ្ងៃ", "៥ ថ្ងៃ",
@@ -112,7 +123,35 @@ function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu("⚙️ គ្រប់គ្រងប្រព័ន្ធតេស្ត")
     .addItem("ធ្វើបច្ចុប្បន្នភាពតារាង និង Dropdown ជាខ្មែរ", "setupKhmerSheets")
+    .addItem("👑 បង្កើត/កំណត់គណនីមេ (Admin: bunvanny)", "setupMasterAccount")
     .addToUi();
+}
+
+function setupMasterAccount() {
+  const { users } = getOrCreateSheets();
+  const rows = users.getDataRange().getValues();
+  const now = new Date().toISOString();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][2]).trim().toLowerCase() === MASTER_USERNAME) {
+      users.getRange(i + 1, 7).setValue("សកម្ម");
+      users.getRange(i + 1, 10, 1, 4).setValues([["បើក", "បើក", "បើក", "បើក"]]);
+      users.getRange(i + 1, 14, 1, 3).setValues([["មិនកំណត់", "", "admin"]]);
+      try {
+        SpreadsheetApp.getUi().alert("បានអាប់ដេតគណនីមេ «" + MASTER_USERNAME + "» ទៅជា Admin (មិនកំណត់, បើកគ្រប់ផ្នែកទាំង ៤) រួចរាល់!");
+      } catch (_) {}
+      return;
+    }
+  }
+  const userId = "u_master_admin";
+  users.appendRow([
+    userId, MASTER_NAME, MASTER_USERNAME, MASTER_HASH, MASTER_SALT,
+    "ទាំងអស់", "សកម្ម", now, now,
+    "បើក", "បើក", "បើក", "បើក",
+    "មិនកំណត់", "", "admin"
+  ]);
+  try {
+    SpreadsheetApp.getUi().alert("បានបង្កើតគណនីមេ «" + MASTER_USERNAME + "» រួចរាល់! អាចចូលប្រើបានគ្រប់ផ្នែក និង Map ១០០% ទាំង ៨០ វគ្គ។");
+  } catch (_) {}
 }
 
 function setupKhmerSheets() {
@@ -134,10 +173,15 @@ function applyDropdowns(usersSheet) {
     .requireValueInList(DURATION_LIST, true)
     .setAllowInvalid(false)
     .build();
+  const roleRule = SpreadsheetApp.newDataValidation()
+    .requireValueInList(["អ្នកប្រើ", "admin"], true)
+    .setAllowInvalid(false)
+    .build();
 
   usersSheet.getRange(2, 7, maxRows, 1).setDataValidation(statusRule);
   usersSheet.getRange(2, 10, maxRows, 4).setDataValidation(permRule);
   usersSheet.getRange(2, 14, maxRows, 1).setDataValidation(durationRule);
+  usersSheet.getRange(2, 16, maxRows, 1).setDataValidation(roleRule);
   usersSheet.getRange(1, 1, 1, USER_HEADERS.length)
     .setFontWeight("bold")
     .setBackground("#4f46e5")
@@ -244,6 +288,9 @@ function getOrCreateSheets() {
         if (String(users.getRange(r, 14).getValue() || "").trim() === "") {
           users.getRange(r, 14).setValue("មិនកំណត់");
         }
+        if (String(users.getRange(r, 16).getValue() || "").trim() === "") {
+          users.getRange(r, 16).setValue("អ្នកប្រើ");
+        }
       }
     }
   }
@@ -329,6 +376,9 @@ function doPost(e) {
         return jsonOut({ ok: false, error: "សូមបំពេញព័ត៌មានឱ្យបានគ្រប់គ្រាន់ (Username ≥ 3, Password ≥ 4)។" });
       }
 
+      if (username === MASTER_USERNAME) {
+        return jsonOut({ ok: false, error: "ឈ្មោះគណនីនេះត្រូវបានបម្រុងទុកសម្រាប់គណនីមេ។ សូមជ្រើសឈ្មោះផ្សេង។" });
+      }
       const uRows = users.getDataRange().getValues();
       for (let i = 1; i < uRows.length; i++) {
         if (String(uRows[i][2]).toLowerCase() === username) {
@@ -343,7 +393,7 @@ function doPost(e) {
 
       const trialDate = calcExpiryFromDuration("២ ថ្ងៃ");
       const trialExp = parseExpiry(trialDate);
-      users.appendRow([userId, name, username, hash, salt, target, "សកម្ម", now, now, "បើក", "បើក", "បើក", "បើក", "២ ថ្ងៃ", trialDate]);
+      users.appendRow([userId, name, username, hash, salt, target, "សកម្ម", now, now, "បើក", "បើក", "បើក", "បើក", "២ ថ្ងៃ", trialDate, "អ្នកប្រើ"]);
       const token = createSession(sessions, userId);
 
       return jsonOut({
@@ -354,6 +404,7 @@ function doPost(e) {
           name,
           username,
           target,
+          isAdmin: false,
           permissions: ["guide", "lessons", "tests", "history"],
           expiresAt: trialExp.expiresAt,
           isExpired: trialExp.isExpired,
@@ -379,8 +430,9 @@ function doPost(e) {
             return jsonOut({ ok: false, error: "ពាក្យសម្ងាត់មិនត្រឹមត្រូវទេ។" });
           }
           const userId = String(uRows[i][0]);
-          const perms = rowToPerms(uRows[i]);
-          const exp = parseExpiry(uRows[i][14]);
+          const adminFlag = isAdminRole(uRows[i][15]);
+          const perms = adminFlag ? ["guide", "lessons", "tests", "history"] : rowToPerms(uRows[i]);
+          const exp = adminFlag ? { expiresAt: "", isExpired: false, daysLeft: null } : parseExpiry(uRows[i][14]);
           users.getRange(i + 1, 9).setValue(new Date().toISOString());
           const token = createSession(sessions, userId);
           return jsonOut({
@@ -391,6 +443,7 @@ function doPost(e) {
               name: String(uRows[i][1]),
               username: String(uRows[i][2]),
               target: String(uRows[i][5] || ""),
+              isAdmin: adminFlag,
               permissions: perms,
               expiresAt: exp.expiresAt,
               isExpired: exp.isExpired,
@@ -419,8 +472,9 @@ function doPost(e) {
     if (!ownerRow || !isActiveStatus(ownerRow[6])) {
       return jsonOut({ ok: false, error: "គណនីនេះត្រូវបានផ្អាក ឬលុបចេញហើយ។", authError: true });
     }
-    const ownerPerms = rowToPerms(ownerRow);
-    const ownerExp = parseExpiry(ownerRow[14]);
+    const ownerAdmin = isAdminRole(ownerRow[15]);
+    const ownerPerms = ownerAdmin ? ["guide", "lessons", "tests", "history"] : rowToPerms(ownerRow);
+    const ownerExp = ownerAdmin ? { expiresAt: "", isExpired: false, daysLeft: null } : parseExpiry(ownerRow[14]);
 
     if (action === "getMe") {
       return jsonOut({
@@ -430,6 +484,7 @@ function doPost(e) {
           name: String(ownerRow[1]),
           username: String(ownerRow[2]),
           target: String(ownerRow[5] || ""),
+          isAdmin: ownerAdmin,
           permissions: ownerPerms,
           expiresAt: ownerExp.expiresAt,
           isExpired: ownerExp.isExpired,
