@@ -261,13 +261,19 @@
     return state.user.permissions.filter((p) => ALL_SECTIONS.includes(p));
   }
 
+  function isUserAdmin() {
+    return !!(state.user && state.user.isAdmin);
+  }
+
   function isUserExpired() {
+    if (isUserAdmin()) return false;
     return !!(state.user && state.user.isExpired);
   }
 
   function hasPerm(section) {
     if (section === "contact") return true; // តែងតែអាចមើលទំព័រទំនាក់ទំនងបន្តគណនីបាន
     if (!state.user) return true;
+    if (isUserAdmin()) return true;
     if (isUserExpired()) return false;
     const key = (section === "quiz" || section === "map") ? "tests" : section;
     return getUserPerms().includes(key);
@@ -296,10 +302,11 @@
         name: user.name,
         username: user.username,
         target: user.target,
-        permissions: perms,
-        expiresAt: user.expiresAt || "",
-        isExpired: !!user.isExpired,
-        daysLeft: user.daysLeft !== undefined ? user.daysLeft : null,
+        isAdmin: Boolean(user.isAdmin),
+        permissions: user.isAdmin ? ALL_SECTIONS.slice() : perms,
+        expiresAt: user.isAdmin ? "" : (user.expiresAt || ""),
+        isExpired: user.isAdmin ? false : !!user.isExpired,
+        daysLeft: user.isAdmin ? null : (user.daysLeft !== undefined ? user.daysLeft : null),
         token: token || user.token || null,
       };
       localStorage.setItem(KEYS.SESSION, JSON.stringify(sess));
@@ -725,12 +732,20 @@
 
   function getStageProgress(hist) {
     const stages = getMapStages();
+    const adminMode = isUserAdmin();
     let clearedCount = 0;
     let totalStars = 0;
     const map = {};
     let highestUnlocked = 1;
 
     stages.forEach((st) => {
+      if (adminMode) {
+        clearedCount++;
+        totalStars += 3;
+        highestUnlocked = stages.length;
+        map[st.num] = { attempts: 1, best: 100, cleared: true, stars: 3 };
+        return;
+      }
       const attempts = hist.filter((h) => h.catId === st.id);
       const best = attempts.length ? Math.max(...attempts.map((a) => a.pct)) : null;
       const cleared = best !== null && best >= MAP_PASS_PCT;
@@ -760,7 +775,7 @@
       </div>
 
       <div class="map-hero">
-        <h2>🗺️ តេស្តតាមលំដាប់លំដោយ (ពីដើមដល់ចប់)</h2>
+        <h2>🗺️ តេស្តតាមលំដាប់លំដោយ (ពីដើមដល់ចប់) ${isUserAdmin() ? `<span class="badge" style="background:rgba(251,191,36,0.22); color:#fde68a; vertical-align:middle; margin-left:0.35rem;">👑 Admin 100%</span>` : ""}</h2>
         <p>បែងចែកជា <strong>${totalStages} វគ្គ</strong> (១ វគ្គ = <strong>${MAP_STAGE_SIZE} សំណួរចម្រុះ</strong> គ្រប់មុខវិជ្ជា) គ្របដណ្តប់សំណួរទាំងអស់ <strong>${DATA.questions.length.toLocaleString()} សំណួរ</strong>។ ឆ្លងវគ្គនីមួយៗបាន ≥ ${MAP_PASS_PCT}% ដើម្បីដោះសោវគ្គបន្ទាប់!</p>
         <div class="map-stats-row">
           <span class="map-stat-chip">✓ ឆ្លងបាន៖ ${prog.clearedCount} / ${totalStages} វគ្គ</span>
@@ -893,8 +908,8 @@
       return;
     }
     const initial = (state.user.name || state.user.username || "U").trim().charAt(0).toUpperCase();
-    const dText = formatDaysLeftText(state.user);
-    const dCls = daysPillClass(state.user);
+    const dText = isUserAdmin() ? "👑 Admin" : formatDaysLeftText(state.user);
+    const dCls = isUserAdmin() ? "ok" : daysPillClass(state.user);
     area.innerHTML = `
       <div class="user-chip-wrap">
         <button class="user-chip" id="userChipBtn">
@@ -905,7 +920,7 @@
         <div class="user-menu hidden" id="userMenu">
           <div class="user-menu-head">
             <div class="user-menu-name">${esc(state.user.name)}</div>
-            <div class="user-menu-sub">@${esc(state.user.username)} • <strong>${esc(dText)}</strong></div>
+            <div class="user-menu-sub">@${esc(state.user.username)} • <strong>${isUserAdmin() ? "👑 គណនីមេ (មិនកំណត់)" : esc(dText)}</strong></div>
           </div>
           ${hasPerm("history") ? `<button class="menu-item" id="menuGoHistory">${ICONS.check}<span>ប្រវត្តិតេស្តរបស់ខ្ញុំ</span></button>` : ""}
           <button class="menu-item" id="menuGoContact">${ICONS.clock}<span>បន្តសុពលភាពគណនី</span></button>
