@@ -1,4 +1,4 @@
-const CACHE_NAME = "mcs-moeys-2026-v4";
+const CACHE_NAME = "mcs-moeys-2026-v5";
 const ASSETS = [
   "./",
   "./index.html",
@@ -7,7 +7,12 @@ const ASSETS = [
   "./library.js",
   "./app.js",
   "./manifest.json",
-  "./assets/icon.svg",
+  "./assets/icon-192.png",
+  "./assets/icon-512.png",
+  "./assets/icon-maskable-512.png",
+  "./assets/apple-touch-icon.png",
+  "./assets/logo-nav.png",
+  "./assets/favicon-32.png",
   "./assets/khqr.jpg"
 ];
 
