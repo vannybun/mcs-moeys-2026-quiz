@@ -467,6 +467,11 @@
                   <div class="pt-period">២ ខែ (៦០ ថ្ងៃ)</div>
                 </th>
                 <th>
+                  <div class="pt-plan-name">កញ្ចប់សន្សំ</div>
+                  <div class="pt-price">$2</div>
+                  <div class="pt-period">៦ ខែ (១៨០ ថ្ងៃ)</div>
+                </th>
+                <th>
                   <div class="pt-plan-name">កញ្ចប់ស្តង់ដា</div>
                   <div class="pt-price">$5</div>
                   <div class="pt-period">១ ឆ្នាំ (៣៦៥ ថ្ងៃ)</div>
@@ -483,11 +488,13 @@
               <tr>
                 <td>រយៈពេលប្រើប្រាស់</td>
                 <td><strong>២ ខែ</strong></td>
+                <td><strong>៦ ខែ</strong></td>
                 <td><strong>១ ឆ្នាំ</strong></td>
                 <td class="col-featured"><strong style="color:var(--primary);">ឥតកំណត់</strong></td>
               </tr>
               <tr>
                 <td>ឃ្លាំងសំណួរ QCM ពិត ${DATA.questions.length.toLocaleString()}+</td>
+                <td><span class="pt-yes">✓</span></td>
                 <td><span class="pt-yes">✓</span></td>
                 <td><span class="pt-yes">✓</span></td>
                 <td class="col-featured"><span class="pt-yes">✓</span></td>
@@ -496,10 +503,12 @@
                 <td>សេចក្ដីពន្យល់ & លំនាំធ្វើគណិតវិទ្យា</td>
                 <td><span class="pt-yes">✓</span></td>
                 <td><span class="pt-yes">✓</span></td>
+                <td><span class="pt-yes">✓</span></td>
                 <td class="col-featured"><span class="pt-yes">✓</span></td>
               </tr>
               <tr>
                 <td>ប្រវត្តិតេស្តឯកជនផ្ទាល់ខ្លួន</td>
+                <td><span class="pt-yes">✓</span></td>
                 <td><span class="pt-yes">✓</span></td>
                 <td><span class="pt-yes">✓</span></td>
                 <td class="col-featured"><span class="pt-yes">✓</span></td>
@@ -508,13 +517,15 @@
                 <td>ទទួលសំណួរថ្មីៗរាល់ពេល Update</td>
                 <td><span class="pt-no">—</span></td>
                 <td><span class="pt-no">—</span></td>
+                <td><span class="pt-no">—</span></td>
                 <td class="col-featured"><span class="pt-yes">✓</span></td>
               </tr>
               <tr>
                 <td></td>
-                <td><a href="https://t.me/bunvanny?text=សួស្តី! ខ្ញុំចង់បន្តគណនីកញ្ចប់ $1 (២ ខែ)" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">ជ្រើសរើស $1</a></td>
-                <td><a href="https://t.me/bunvanny?text=សួស្តី! ខ្ញុំចង់បន្តគណនីកញ្ចប់ $5 (១ ឆ្នាំ)" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">ជ្រើសរើស $5</a></td>
-                <td class="col-featured"><a href="https://t.me/bunvanny?text=សួស្តី! ខ្ញុំចង់បន្តគណនីកញ្ចប់ $10 (ឥតកំណត់)" target="_blank" rel="noopener" class="btn btn-primary btn-sm">ជ្រើសរើស $10 →</a></td>
+                <td><a href="https://t.me/bunvanny?text=សួស្តី! ខ្ញុំចង់បន្តគណនីកញ្ចប់ $1 (២ ខែ)" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">ជ្រើស $1</a></td>
+                <td><a href="https://t.me/bunvanny?text=សួស្តី! ខ្ញុំចង់បន្តគណនីកញ្ចប់ $2 (៦ ខែ)" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">ជ្រើស $2</a></td>
+                <td><a href="https://t.me/bunvanny?text=សួស្តី! ខ្ញុំចង់បន្តគណនីកញ្ចប់ $5 (១ ឆ្នាំ)" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">ជ្រើស $5</a></td>
+                <td class="col-featured"><a href="https://t.me/bunvanny?text=សួស្តី! ខ្ញុំចង់បន្តគណនីកញ្ចប់ $10 (ឥតកំណត់)" target="_blank" rel="noopener" class="btn btn-primary btn-sm">ជ្រើស $10 →</a></td>
               </tr>
             </tbody>
           </table>
