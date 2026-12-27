@@ -1188,7 +1188,7 @@ table.pricing-table {
 }
 table.pricing-table th,
 table.pricing-table td {
-  padding: 0.95rem 1.05rem;
+  padding: 0.9rem 0.8rem;
   border-bottom: 1px solid var(--border);
   text-align: center;
   vertical-align: middle;
@@ -1198,7 +1198,7 @@ table.pricing-table td:first-child {
   text-align: left;
   font-weight: 600;
   color: var(--text);
-  min-width: 190px;
+  min-width: 175px;
 }
 table.pricing-table thead th {
   background: var(--surface);
