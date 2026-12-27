@@ -1384,7 +1384,6 @@
           <h2>ឯកសារសម្រាប់រៀន (${LIB.books.length} សៀវភៅ PDF)</h2>
           <p>សៀវភៅផ្លូវការ MoEYS/MCS — បែងចែកជា ${LIB.categories.length} ប្រភេទ ងាយស្រួលមើល និងទាញយកផ្ទាល់</p>
         </div>
-        <a href="${LIB.rootUrl}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">បើកថត Drive ទាំងមូល ↗</a>
       </div>
 
       <div class="lib-toolbar">
