@@ -469,7 +469,7 @@
                 <th>
                   <div class="pt-plan-name">កញ្ចប់សន្សំ</div>
                   <div class="pt-price">$2</div>
-                  <div class="pt-period">៦ ខែ (១៨០ ថ្ងៃ)</div>
+                  <div class="pt-period">៥ ខែ (១៥០ ថ្ងៃ)</div>
                 </th>
                 <th>
                   <div class="pt-plan-name">កញ្ចប់ស្តង់ដា</div>
@@ -488,7 +488,7 @@
               <tr>
                 <td>រយៈពេលប្រើប្រាស់</td>
                 <td><strong>២ ខែ</strong></td>
-                <td><strong>៦ ខែ</strong></td>
+                <td><strong>៥ ខែ</strong></td>
                 <td><strong>១ ឆ្នាំ</strong></td>
                 <td class="col-featured"><strong style="color:var(--primary);">ឥតកំណត់</strong></td>
               </tr>
@@ -523,7 +523,7 @@
               <tr>
                 <td></td>
                 <td><a href="https://t.me/bunvanny?text=សួស្តី! ខ្ញុំចង់បន្តគណនីកញ្ចប់ $1 (២ ខែ)" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">ជ្រើស $1</a></td>
-                <td><a href="https://t.me/bunvanny?text=សួស្តី! ខ្ញុំចង់បន្តគណនីកញ្ចប់ $2 (៦ ខែ)" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">ជ្រើស $2</a></td>
+                <td><a href="https://t.me/bunvanny?text=សួស្តី! ខ្ញុំចង់បន្តគណនីកញ្ចប់ $2 (៥ ខែ)" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">ជ្រើស $2</a></td>
                 <td><a href="https://t.me/bunvanny?text=សួស្តី! ខ្ញុំចង់បន្តគណនីកញ្ចប់ $5 (១ ឆ្នាំ)" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">ជ្រើស $5</a></td>
                 <td class="col-featured"><a href="https://t.me/bunvanny?text=សួស្តី! ខ្ញុំចង់បន្តគណនីកញ្ចប់ $10 (ឥតកំណត់)" target="_blank" rel="noopener" class="btn btn-primary btn-sm">ជ្រើស $10 →</a></td>
               </tr>
