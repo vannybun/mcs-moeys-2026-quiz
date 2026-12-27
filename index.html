@@ -60,6 +60,10 @@
       </nav>
 
       <div class="topbar-actions">
+        <button id="reminderBtn" class="icon-btn reminder-btn" title="កំណត់ម៉ោងរំលឹករៀនប្រចាំថ្ងៃ" aria-label="Study Reminder">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span id="reminderDot" class="reminder-dot hidden"></span>
+        </button>
         <button id="installAppBtn" class="btn btn-secondary btn-sm install-btn" title="ដំឡើងកម្មវិធីលើទូរស័ព្ទ ឬកុំព្យូទ័រ">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span>ដំឡើង</span>
@@ -198,6 +202,14 @@
     <div class="modal-card modal-lg">
       <button class="modal-close" id="reviewModalClose" aria-label="Close">×</button>
       <div id="reviewModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Study Reminder Modal -->
+  <div id="reminderModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reminderModalTitle">
+    <div class="modal-card">
+      <button class="modal-close" id="reminderModalClose" aria-label="Close">×</button>
+      <div id="reminderModalBody"></div>
     </div>
   </div>
 
