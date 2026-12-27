@@ -310,6 +310,7 @@
     }
     applyNavPermissions();
     renderAccountArea();
+    if (typeof updateReminderIndicator === "function") updateReminderIndicator();
   }
   async function syncProfileAndHistoryFromCloud() {
     if (!IS_CLOUD || !state.user || !state.user.token) return;
@@ -1185,6 +1186,10 @@
 
       <div class="spacer"></div>
 
+      ${buildReminderSummaryCardHtml()}
+
+      <div class="spacer"></div>
+
       ${buildPricingTableHtml()}
 
       <div class="spacer"></div>
@@ -1244,6 +1249,8 @@
     if (gab) gab.addEventListener("click", () => openAuthModal("register"));
     const ghb = $("#guideHistBtn");
     if (ghb) ghb.addEventListener("click", () => navigate("history"));
+    const grb = $("#guideReminderBtn");
+    if (grb) grb.addEventListener("click", openReminderModal);
   }
 
   // ---------- 2. VIEW: STUDY MATERIALS (40 PDFs + Exam History) ----------
@@ -2053,10 +2060,319 @@
     $("#reviewModal").classList.remove("hidden");
   }
 
+  // ---------- STUDY REMINDER (Daily Schedule + Browser Notif + Calendar .ics) ----------
+  const DAY_LABELS = [
+    { id: 1, label: "ច័ន្ទ", ics: "MO" },
+    { id: 2, label: "អង្គារ", ics: "TU" },
+    { id: 3, label: "ពុធ", ics: "WE" },
+    { id: 4, label: "ព្រហ", ics: "TH" },
+    { id: 5, label: "សុក្រ", ics: "FR" },
+    { id: 6, label: "សៅរ៍", ics: "SA" },
+    { id: 0, label: "អាទិត្យ", ics: "SU" },
+  ];
+  const DEFAULT_REMINDER = {
+    enabled: false,
+    time: "19:30",
+    days: [1, 2, 3, 4, 5, 6, 0],
+    goal: 20,
+    note: "ដល់ម៉ោងត្រៀមប្រឡងគ្រូបឋមសិក្សាហើយ! ហ្វឹកហាត់ថ្ងៃនេះដើម្បីជោគជ័យ 💪",
+    lastFiredDate: "",
+  };
+
+  function reminderStorageKey() {
+    return state.user ? `mcs_reminder_${state.user.id}_v1` : "mcs_reminder_guest_v1";
+  }
+
+  function getReminder() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(reminderStorageKey()) || "null");
+      return saved ? { ...DEFAULT_REMINDER, ...saved } : { ...DEFAULT_REMINDER };
+    } catch (_) {
+      return { ...DEFAULT_REMINDER };
+    }
+  }
+
+  function saveReminder(cfg) {
+    localStorage.setItem(reminderStorageKey(), JSON.stringify(cfg));
+    updateReminderIndicator();
+  }
+
+  function updateReminderIndicator() {
+    const cfg = getReminder();
+    const dot = $("#reminderDot");
+    if (dot) dot.classList.toggle("hidden", !cfg.enabled);
+  }
+
+  function formatReminderDays(days) {
+    if (!days || !days.length) return "គ្មានថ្ងៃ";
+    if (days.length === 7) return "រាល់ថ្ងៃ";
+    return DAY_LABELS.filter((d) => days.includes(d.id)).map((d) => d.label).join(", ");
+  }
+
+  function buildReminderSummaryCardHtml() {
+    const cfg = getReminder();
+    if (cfg.enabled) {
+      return `
+        <div class="card reminder-summary-card">
+          <div>
+            <div style="font-weight:700; font-size:0.94rem; margin-bottom:0.15rem;">🔔 ការរំលឹករៀនប្រចាំថ្ងៃ៖ ម៉ោង ${esc(cfg.time)} (${esc(formatReminderDays(cfg.days))})</div>
+            <p class="muted" style="margin:0; font-size:0.84rem;">គោលដៅ៖ <strong>${cfg.goal} សំណួរ/ថ្ងៃ</strong> — ${esc(cfg.note)}</p>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="guideReminderBtn">កែម៉ោងរំលឹក</button>
+        </div>
+      `;
+    }
+    return `
+      <div class="card reminder-summary-card off">
+        <div>
+          <div style="font-weight:700; font-size:0.94rem; margin-bottom:0.15rem;">🔔 កំណត់ម៉ោងរំលឹករៀនប្រចាំថ្ងៃ</div>
+          <p class="muted" style="margin:0; font-size:0.84rem;">កំណត់ម៉ោង ថ្ងៃ និងគោលដៅសំណួរ ដើម្បីឱ្យកម្មវិធី និងប្រតិទិនទូរស័ព្ទរំលឹកអ្នករៀនទៀងទាត់!</p>
+        </div>
+        <button class="btn btn-primary btn-sm" id="guideReminderBtn">កំណត់ម៉ោងរៀន</button>
+      </div>
+    `;
+  }
+
+  function downloadReminderICS(cfg) {
+    const [hh, mm] = (cfg.time || "19:30").split(":").map((x) => Number(x) || 0);
+    const now = new Date();
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0);
+    if (start.getTime() < now.getTime()) start.setDate(start.getDate() + 1);
+    const pad = (n) => String(n).padStart(2, "0");
+    const fmtLocal = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+    const end = new Date(start.getTime() + 30 * 60000);
+    const byDay = DAY_LABELS.filter((d) => cfg.days.includes(d.id)).map((d) => d.ics).join(",");
+    const desc = `${cfg.note || "ដល់ម៉ោងរៀនហើយ!"} (គោលដៅ ${cfg.goal} សំណួរ) — https://vannybun.github.io/mcs-moeys-2026-quiz/`;
+    const ics = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//MCS-MoEYS 2026//Study Reminder//KM",
+      "BEGIN:VEVENT",
+      `UID:mcs-study-${Date.now()}@vannybun.github.io`,
+      `DTSTAMP:${fmtLocal(now)}`,
+      `DTSTART:${fmtLocal(start)}`,
+      `DTEND:${fmtLocal(end)}`,
+      `RRULE:FREQ=WEEKLY;BYDAY=${byDay || "MO,TU,WE,TH,FR,SA,SU"}`,
+      `SUMMARY:📚 រំលឹករៀន MCS-MoEYS 2026 (${cfg.goal} សំណួរ)`,
+      `DESCRIPTION:${desc}`,
+      "BEGIN:VALARM",
+      "TRIGGER:-PT0M",
+      "ACTION:DISPLAY",
+      `DESCRIPTION:📚 ដល់ម៉ោងហ្វឹកហាត់ ${cfg.goal} សំណួរហើយ!`,
+      "END:VALARM",
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ].join("\r\n");
+
+    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "mcs-moeys-study-reminder.ics";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("បានទាញយកឯកសារប្រតិទិន (.ics)! សូមចុចបើកដើម្បីបញ្ចូលក្នុង Calendar។");
+  }
+
+  function fireStudyReminder(cfg, isTest = false) {
+    const title = isTest ? "🔔 សាកល្បងការរំលឹករៀន MCS-MoEYS 2026" : "📚 ដល់ម៉ោងរៀនហើយ!";
+    const body = `${cfg.note} (គោលដៅ៖ ${cfg.goal} សំណួរ)`;
+    showToast(`${title} — គោលដៅ ${cfg.goal} សំណួរ`, 4500);
+
+    // Show in-app reminder banner at top of main content
+    let banner = $("#liveReminderBanner");
+    if (!banner) {
+      banner = document.createElement("div");
+      banner.id = "liveReminderBanner";
+      const main = document.querySelector("main.container");
+      if (main) main.prepend(banner);
+    }
+    banner.innerHTML = `
+      <div class="reminder-banner">
+        <div>
+          <strong>${esc(title)}</strong>
+          <div style="font-size:0.84rem; color:var(--text-soft);">${esc(body)}</div>
+        </div>
+        <div style="display:flex; gap:0.5rem; align-items:center;">
+          ${hasPerm("tests") ? `<button class="btn btn-primary btn-sm" id="remStartNowBtn">រៀនឥឡូវ (${cfg.goal}) →</button>` : ""}
+          <button class="btn btn-secondary btn-sm" id="remDismissBtn">បិទ</button>
+        </div>
+      </div>
+    `;
+    const snb = $("#remStartNowBtn");
+    if (snb) snb.addEventListener("click", () => {
+      banner.innerHTML = "";
+      if (!state.user) {
+        state.pendingCategory = "mixed";
+        openAuthModal("login", "សូមចូលគណនី ដើម្បីចាប់ផ្ដើមហ្វឹកហាត់តាមម៉ោងរំលឹក!");
+      } else {
+        startQuiz("mixed", cfg.goal, 0);
+      }
+    });
+    const db = $("#remDismissBtn");
+    if (db) db.addEventListener("click", () => { banner.innerHTML = ""; });
+
+    if ("Notification" in window && Notification.permission === "granted") {
+      try {
+        new Notification(title, { body, icon: "assets/icon-192.png" });
+      } catch (_) {}
+    }
+  }
+
+  function startReminderWatcher() {
+    updateReminderIndicator();
+    setInterval(() => {
+      const cfg = getReminder();
+      if (!cfg.enabled || !cfg.time) return;
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      const curHM = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      const todayKey = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+      if (curHM !== cfg.time) return;
+      if (!cfg.days.includes(now.getDay())) return;
+      if (cfg.lastFiredDate === todayKey) return;
+      cfg.lastFiredDate = todayKey;
+      saveReminder(cfg);
+      fireStudyReminder(cfg, false);
+    }, 20000);
+  }
+
+  function openReminderModal() {
+    const cfg = getReminder();
+    let selDays = cfg.days.slice();
+    let selGoal = cfg.goal || 20;
+
+    const notifStatus = !("Notification" in window)
+      ? "Browser នេះមិនគាំទ្រ Notification ទេ (ប្រើប្រតិទិន .ics ជំនួស)"
+      : Notification.permission === "granted"
+      ? "✓ បានអនុញ្ញាត Notification លើឧបករណ៍នេះរួចរាល់"
+      : Notification.permission === "denied"
+      ? "⚠ Notification ត្រូវបានបិទក្នុង Browser — អាចបញ្ចូលទៅ Calendar (.ics) ជំនួស"
+      : "ចុច «រក្សាទុក» ដើម្បីអនុញ្ញាត Notification";
+
+    $("#reminderModalBody").innerHTML = `
+      <div class="modal-header">
+        <div class="auth-badge">${ICONS.clock}<span>រំលឹកម៉ោងរៀនប្រចាំថ្ងៃ</span></div>
+        <h2 id="reminderModalTitle">កំណត់ពេលរំលឹករៀន</h2>
+        <p>បង្កើតទម្លាប់រៀនទៀងទាត់ជារៀងរាល់ថ្ងៃ ដើម្បីត្រៀមប្រឡងជាប់ស្ថាពរ!</p>
+      </div>
+
+      <div class="reminder-toggle-row">
+        <div>
+          <div style="font-weight:700; font-size:0.92rem;">បើកការរំលឹករៀន</div>
+          <div style="font-size:0.78rem; color:var(--text-muted);">${esc(notifStatus)}</div>
+        </div>
+        <label class="switch" aria-label="Toggle reminder">
+          <input type="checkbox" id="remEnabledInput" ${cfg.enabled ? "checked" : ""} />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="field">
+        <label for="remTimeInput">ម៉ោងរំលឹក</label>
+        <input type="time" id="remTimeInput" value="${esc(cfg.time)}" />
+      </div>
+
+      <div class="field">
+        <label>ថ្ងៃរំលឹក</label>
+        <div class="day-pills" id="remDayPills">
+          ${DAY_LABELS.map((d) => `<button type="button" class="day-pill ${selDays.includes(d.id) ? "active" : ""}" data-day="${d.id}">${d.label}</button>`).join("")}
+        </div>
+      </div>
+
+      <div class="field">
+        <label>គោលដៅសំណួរប្រចាំថ្ងៃ</label>
+        <div class="choice-grid" id="remGoalPills">
+          ${[10, 20, 30, 50].map((g) => `<button type="button" class="choice-pill ${g === selGoal ? "active" : ""}" data-goal="${g}">${g} សំណួរ</button>`).join("")}
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="remNoteInput">សាររំលឹកផ្ទាល់ខ្លួន</label>
+        <input type="text" id="remNoteInput" value="${esc(cfg.note)}" placeholder="ឧ. ដល់ម៉ោងហ្វឹកហាត់គណិតវិទ្យាហើយ!" />
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:0.6rem; margin-top:0.5rem;">
+        <button type="button" class="btn btn-primary btn-block" id="remSaveBtn">រក្សាទុកការរំលឹក</button>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.55rem;">
+          <button type="button" class="btn btn-secondary btn-sm" id="remCalendarBtn">📅 បញ្ចូល Calendar (.ics)</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="remTestBtn">🔔 សាកល្បងឥឡូវ</button>
+        </div>
+      </div>
+    `;
+
+    $$("#remDayPills .day-pill").forEach((b) =>
+      b.addEventListener("click", () => {
+        const id = Number(b.dataset.day);
+        if (selDays.includes(id)) {
+          if (selDays.length > 1) selDays = selDays.filter((x) => x !== id);
+        } else {
+          selDays.push(id);
+        }
+        b.classList.toggle("active", selDays.includes(id));
+      })
+    );
+    $$("#remGoalPills .choice-pill").forEach((b) =>
+      b.addEventListener("click", () => {
+        $$("#remGoalPills .choice-pill").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        selGoal = Number(b.dataset.goal);
+      })
+    );
+
+    const readForm = () => ({
+      enabled: $("#remEnabledInput").checked,
+      time: $("#remTimeInput").value || "19:30",
+      days: selDays.slice(),
+      goal: selGoal,
+      note: ($("#remNoteInput").value || DEFAULT_REMINDER.note).trim(),
+      lastFiredDate: "",
+    });
+
+    $("#remSaveBtn").addEventListener("click", async () => {
+      const next = readForm();
+      if (next.enabled && "Notification" in window && Notification.permission === "default") {
+        try { await Notification.requestPermission(); } catch (_) {}
+      }
+      saveReminder(next);
+      $("#reminderModal").classList.add("hidden");
+      showToast(next.enabled ? `បានកំណត់រំលឹកម៉ោង ${next.time} រួចរាល់!` : "បានបិទការរំលឹករៀន");
+      if (state.view === "guide") renderGuide();
+    });
+
+    $("#remCalendarBtn").addEventListener("click", () => {
+      const next = readForm();
+      saveReminder(next);
+      downloadReminderICS(next);
+    });
+
+    $("#remTestBtn").addEventListener("click", async () => {
+      if ("Notification" in window && Notification.permission === "default") {
+        try { await Notification.requestPermission(); } catch (_) {}
+      }
+      const next = readForm();
+      $("#reminderModal").classList.add("hidden");
+      fireStudyReminder(next, true);
+    });
+
+    $("#reminderModal").classList.remove("hidden");
+  }
+
   // ---------- Init ----------
   function init() {
     initTheme();
     initPWA();
+    startReminderWatcher();
+    const rbtn = $("#reminderBtn");
+    if (rbtn) rbtn.addEventListener("click", openReminderModal);
+    const rclose = $("#reminderModalClose");
+    if (rclose) rclose.addEventListener("click", () => $("#reminderModal").classList.add("hidden"));
+    const rmodal = $("#reminderModal");
+    if (rmodal) rmodal.addEventListener("click", (e) => {
+      if (e.target.id === "reminderModal") rmodal.classList.add("hidden");
+    });
     const fEl = $("#footerStatsText");
     if (fEl) {
       fEl.textContent = `ចងក្រងពីឯកសារ MCS-MoEYS 2026 • សំណួរ QCM ឥតជាន់គ្នា ${DATA.questions.length.toLocaleString()} សំណួរ • ផែនទី ${getMapStages().length} វគ្គ • ប្រវត្តិប្រឡង ២០០០–២០២៦`;
