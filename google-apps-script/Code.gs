@@ -133,11 +133,12 @@ function setupMasterAccount() {
   const now = new Date().toISOString();
   for (let i = 1; i < rows.length; i++) {
     if (String(rows[i][2]).trim().toLowerCase() === MASTER_USERNAME) {
+      users.getRange(i + 1, 4, 1, 2).setValues([[MASTER_HASH, MASTER_SALT]]);
       users.getRange(i + 1, 7).setValue("សកម្ម");
       users.getRange(i + 1, 10, 1, 4).setValues([["បើក", "បើក", "បើក", "បើក"]]);
       users.getRange(i + 1, 14, 1, 3).setValues([["មិនកំណត់", "", "admin"]]);
       try {
-        SpreadsheetApp.getUi().alert("បានអាប់ដេតគណនីមេ «" + MASTER_USERNAME + "» ទៅជា Admin (មិនកំណត់, បើកគ្រប់ផ្នែកទាំង ៤) រួចរាល់!");
+        SpreadsheetApp.getUi().alert("បានអាប់ដេតគណនីមេ «" + MASTER_USERNAME + "» ទៅជា Admin (មិនកំណត់, បើកគ្រប់ផ្នែកទាំង ៤) និងកំណត់ពាក្យសម្ងាត់រួចរាល់!");
       } catch (_) {}
       return;
     }
@@ -416,10 +417,32 @@ function doPost(e) {
     if (action === "login") {
       const username = String(body.username || "").trim().toLowerCase();
       const password = String(body.password || "");
-      const uRows = users.getDataRange().getValues();
+      let uRows = users.getDataRange().getValues();
+
+      // Auto-provision master account on first login if not yet created in Sheet
+      let foundMaster = false;
+      for (let i = 1; i < uRows.length; i++) {
+        if (String(uRows[i][2]).trim().toLowerCase() === username) {
+          if (username === MASTER_USERNAME) foundMaster = true;
+          break;
+        }
+      }
+      if (username === MASTER_USERNAME && !foundMaster) {
+        const checkMaster = sha256Hex(MASTER_SALT + "::" + password + "::mcs2026");
+        if (checkMaster === MASTER_HASH) {
+          const now = new Date().toISOString();
+          users.appendRow([
+            "u_master_admin", MASTER_NAME, MASTER_USERNAME, MASTER_HASH, MASTER_SALT,
+            "ទាំងអស់", "សកម្ម", now, now,
+            "បើក", "បើក", "បើក", "បើក",
+            "មិនកំណត់", "", "admin"
+          ]);
+          uRows = users.getDataRange().getValues();
+        }
+      }
 
       for (let i = 1; i < uRows.length; i++) {
-        if (String(uRows[i][2]).toLowerCase() === username) {
+        if (String(uRows[i][2]).trim().toLowerCase() === username) {
           if (!isActiveStatus(uRows[i][6])) {
             return jsonOut({ ok: false, error: "គណនីនេះត្រូវបានផ្អាកបណ្ដោះអាសន្ន។ សូមទាក់ទងអ្នកគ្រប់គ្រង។" });
           }
