@@ -381,16 +381,83 @@
     return DATA.categories.find((c) => c.id === catId) || { id: catId, name: catId, short: catId, color: "#64748b", icon: "book" };
   }
 
+  let _cachedAdminHistory = null;
+
+  function buildAdminSampleDetails(questions, maxItems = 50) {
+    return questions.slice(0, maxItems).map((item) => ({
+      id: item.id,
+      cat: item.cat,
+      q: item.q,
+      opts: item.opts,
+      ans: item.ans,
+      chosen: item.ans,
+      exp: item.exp,
+      ok: true,
+    }));
+  }
+
+  function getAdminHistory() {
+    if (_cachedAdminHistory) return _cachedAdminHistory;
+    const baseTime = Date.now();
+    const records = [];
+    let offsetMin = 0;
+
+    const pushRec = (id, catId, catName, pool, durationSec, detailLimit = 50) => {
+      records.push({
+        id,
+        date: new Date(baseTime - offsetMin * 60000).toISOString(),
+        catId,
+        catName,
+        total: pool.length,
+        correct: pool.length,
+        pct: 100,
+        durationSec,
+        details: buildAdminSampleDetails(pool, detailLimit),
+        isAdminPreset: true,
+      });
+      offsetMin += 15;
+    };
+
+    const mixedMeta = getCategoryMeta("mixed");
+    pushRec("admin_mixed_full", "mixed", mixedMeta.short, DATA.questions, 2700, 50);
+
+    DATA.categories.forEach((c) => {
+      const pool = getCategoryPool(c.id);
+      if (pool.length > 0) {
+        pushRec(`admin_cat_${c.id}`, c.id, c.short, pool, Math.max(300, Math.round(pool.length * 1.5)), 50);
+      }
+    });
+
+    const stages = getMapStages().slice().reverse();
+    stages.forEach((st) => {
+      pushRec(`admin_${st.id}`, st.id, `ផែនទី — ${st.name}`, st.questions, 900, 50);
+    });
+
+    _cachedAdminHistory = records;
+    return records;
+  }
+
   function computeUserStats() {
-    const hist = getUserHistory();
+    const adminMode = isUserAdmin();
+    const realHist = getUserHistory();
+    const hist = adminMode ? getAdminHistory() : realHist;
     const totalAttempts = hist.length;
-    const totalQuestions = hist.reduce((s, a) => s + a.total, 0);
-    const totalCorrect = hist.reduce((s, a) => s + a.correct, 0);
-    const avgPct = totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0;
+    const totalQuestions = adminMode
+      ? DATA.questions.length
+      : hist.reduce((s, a) => s + a.total, 0);
+    const totalCorrect = adminMode
+      ? DATA.questions.length
+      : hist.reduce((s, a) => s + a.correct, 0);
+    const avgPct = adminMode ? 100 : (totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0);
 
     const allCatIds = DATA.categories.map((c) => c.id);
     const byCat = {};
     allCatIds.forEach((cid) => {
+      if (adminMode) {
+        const poolLen = getCategoryPool(cid).length;
+        byCat[cid] = { attempts: poolLen > 0 ? 1 : 0, best: 100, avg: 100, sumQ: poolLen, sumC: poolLen };
+        return;
+      }
       const catAttempts = hist.filter((a) => a.catId === cid);
       const best = catAttempts.length ? Math.max(...catAttempts.map((a) => a.pct)) : null;
       const sumQ = catAttempts.reduce((s, a) => s + a.total, 0);
@@ -398,21 +465,36 @@
       const avg = sumQ > 0 ? Math.round((sumC / sumQ) * 100) : null;
       byCat[cid] = { attempts: catAttempts.length, best, avg, sumQ, sumC };
     });
+    if (adminMode) {
+      byCat.mixed = {
+        attempts: 1,
+        best: 100,
+        avg: 100,
+        sumQ: DATA.questions.length,
+        sumC: DATA.questions.length,
+      };
+    }
 
-    const testedCount = allCatIds.filter((cid) => byCat[cid].attempts > 0).length;
-    const masteredCount = allCatIds.filter((cid) => (byCat[cid].best ?? 0) >= 70).length;
+    const testedCount = adminMode
+      ? allCatIds.length
+      : allCatIds.filter((cid) => byCat[cid].attempts > 0).length;
+    const masteredCount = adminMode
+      ? allCatIds.length
+      : allCatIds.filter((cid) => (byCat[cid].best ?? 0) >= 70).length;
 
     // Recommendations: untested first, then lowest avg
-    const recs = allCatIds
-      .map((cid) => ({ cat: getCategoryMeta(cid), st: byCat[cid] }))
-      .filter((x) => x.st.attempts === 0 || (x.st.best ?? 0) < 80)
-      .sort((a, b) => {
-        if (a.st.attempts === 0 && b.st.attempts > 0) return -1;
-        if (b.st.attempts === 0 && a.st.attempts > 0) return 1;
-        return (a.st.avg ?? 0) - (b.st.avg ?? 0);
-      });
+    const recs = adminMode
+      ? []
+      : allCatIds
+          .map((cid) => ({ cat: getCategoryMeta(cid), st: byCat[cid] }))
+          .filter((x) => x.st.attempts === 0 || (x.st.best ?? 0) < 80)
+          .sort((a, b) => {
+            if (a.st.attempts === 0 && b.st.attempts > 0) return -1;
+            if (b.st.attempts === 0 && a.st.attempts > 0) return 1;
+            return (a.st.avg ?? 0) - (b.st.avg ?? 0);
+          });
 
-    return { hist, totalAttempts, totalQuestions, totalCorrect, avgPct, byCat, testedCount, masteredCount, recs };
+    return { hist, realHist, adminMode, totalAttempts, totalQuestions, totalCorrect, avgPct, byCat, testedCount, masteredCount, recs };
   }
 
   // ---------- Theme ----------
@@ -1861,23 +1943,27 @@
     }
 
     const st = computeUserStats();
+    const mapStageCount = getMapStages().length;
+    const hasMapHist = st.hist.some((h) => String(h.catId || "").startsWith("map_stage_"));
     const filteredHist = state.historyFilter === "all"
       ? st.hist
+      : state.historyFilter === "map"
+      ? st.hist.filter((h) => String(h.catId || "").startsWith("map_stage_"))
       : st.hist.filter((h) => h.catId === state.historyFilter);
 
     $("#view-history").innerHTML = `
       <div class="section-head">
         <div>
-          <h2>ប្រវត្តិតេស្តរបស់ ${esc(state.user.name)}</h2>
+          <h2>ប្រវត្តិតេស្តរបស់ ${esc(state.user.name)} ${st.adminMode ? `<span class="badge badge-warning" style="vertical-align:middle; margin-left:0.35rem;">👑 Admin 100%</span>` : ""}</h2>
           <p>មើលឃើញតែម្ចាស់គណនី @${esc(state.user.username)} ប៉ុណ្ណោះ • ${esc(state.user.target || "")}</p>
         </div>
-        ${st.hist.length ? `<button class="btn btn-danger btn-sm" id="clearHistBtn">លុបប្រវត្តិផ្ទាល់ខ្លួន</button>` : ""}
+        ${!st.adminMode && st.hist.length ? `<button class="btn btn-danger btn-sm" id="clearHistBtn">លុបប្រវត្តិផ្ទាល់ខ្លួន</button>` : ""}
       </div>
 
       <div class="grid-4">
         <div class="card stat-card">
           <div class="stat-icon" style="background:var(--primary-soft); color:var(--primary);">${ICONS.layers}</div>
-          <div><div class="stat-num">${st.totalAttempts}</div><div class="stat-label">ចំនួនដងបានតេស្ត</div></div>
+          <div><div class="stat-num">${st.totalAttempts.toLocaleString()}</div><div class="stat-label">ចំនួនដងបានតេស្ត</div></div>
         </div>
         <div class="card stat-card">
           <div class="stat-icon" style="background:var(--success-soft); color:var(--success);">${ICONS.check}</div>
@@ -1885,7 +1971,7 @@
         </div>
         <div class="card stat-card">
           <div class="stat-icon" style="background:var(--warning-soft); color:#d97706;">${ICONS.book}</div>
-          <div><div class="stat-num">${st.totalQuestions}</div><div class="stat-label">សំណួរបានឆ្លើយសរុប</div></div>
+          <div><div class="stat-num">${st.totalQuestions.toLocaleString()}</div><div class="stat-label">សំណួរបានឆ្លើយសរុប</div></div>
         </div>
         <div class="card stat-card">
           <div class="stat-icon" style="background:rgba(139,92,246,0.14); color:#7c3aed;">${ICONS.grad}</div>
@@ -1916,7 +2002,7 @@
                   <div class="progress-fill" style="width:${pct}%; background:${c.color};"></div>
                 </div>
                 <div style="font-size:0.74rem; color:var(--text-muted); margin-top:0.2rem;">
-                  ${cs.attempts > 0 ? `តេស្ត ${cs.attempts} ដង • ត្រូវ ${cs.sumC}/${cs.sumQ} សំណួរ` : "សូមសាកល្បងតេស្តផ្នែកនេះ"}
+                  ${cs.attempts > 0 ? `តេស្ត ${cs.attempts} ដង • ត្រូវ ${cs.sumC.toLocaleString()}/${cs.sumQ.toLocaleString()} សំណួរ` : "សូមសាកល្បងតេស្តផ្នែកនេះ"}
                 </div>
               </div>
             `;
@@ -1953,6 +2039,7 @@
           <h3>កំណត់ត្រាតេស្តកន្លងមក</h3>
           <select id="histFilterSel" style="padding:0.45rem 0.8rem; border-radius:10px; border:1px solid var(--border-strong); background:var(--bg); color:var(--text); font-family:var(--font); font-size:0.84rem;">
             <option value="all" ${state.historyFilter === "all" ? "selected" : ""}>គ្រប់ផ្នែកទាំងអស់</option>
+            ${hasMapHist ? `<option value="map" ${state.historyFilter === "map" ? "selected" : ""}>ផែនទីវគ្គ (${mapStageCount} វគ្គ)</option>` : ""}
             ${[...DATA.categories, getCategoryMeta("mixed")].map((c) => `<option value="${c.id}" ${state.historyFilter === c.id ? "selected" : ""}>${esc(c.short)}</option>`).join("")}
           </select>
         </div>
@@ -1967,7 +2054,7 @@
                     <tr>
                       <td style="white-space:nowrap;">${esc(formatDateKh(h.date))}</td>
                       <td><strong>${esc(h.catName)}</strong></td>
-                      <td>${h.correct} / ${h.total}</td>
+                      <td>${h.correct.toLocaleString()} / ${h.total.toLocaleString()}</td>
                       <td><span class="badge ${h.pct >= 70 ? "badge-success" : h.pct >= 50 ? "badge-warning" : "badge-danger"}">${h.pct}%</span></td>
                       <td>${formatDuration(h.durationSec)}</td>
                       <td><button class="btn btn-secondary btn-sm" data-review-id="${h.id}">មើលចម្លើយ</button></td>
@@ -2006,7 +2093,7 @@
     $("#reviewModalBody").innerHTML = `
       <div class="modal-header">
         <h2>ពិនិត្យចម្លើយ — ${esc(rec.catName)}</h2>
-        <p>${esc(formatDateKh(rec.date))} • ពិន្ទុ ${rec.correct}/${rec.total} (${rec.pct}%)</p>
+        <p>${esc(formatDateKh(rec.date))} • ពិន្ទុ ${rec.correct.toLocaleString()}/${rec.total.toLocaleString()} (${rec.pct}%)</p>
       </div>
       ${rec.details.map((d, i) => `
         <div class="review-item ${d.ok ? "ok" : "bad"}">
@@ -2023,6 +2110,7 @@
           }
         </div>
       `).join("")}
+      ${rec.details.length < rec.total ? `<p class="muted" style="font-size:0.82rem; text-align:center; margin-top:0.75rem;">បង្ហាញគំរូ ${rec.details.length} សំណួរដំបូង ក្នុងចំណោម ${rec.total.toLocaleString()} សំណួរ (ឆ្លើយត្រូវទាំងអស់ ១០០%)</p>` : ""}
     `;
     $("#reviewModal").classList.remove("hidden");
   }
