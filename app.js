@@ -11,13 +11,29 @@
     hist: (uid) => `mcs_quiz_hist_${uid}_v1`,
   };
 
-  async function apiPost(payload) {
-    const res = await fetch(API_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload),
-    });
-    return await res.json();
+  let _apiWarmDone = false;
+  function warmApi() {
+    if (!IS_CLOUD || _apiWarmDone) return;
+    _apiWarmDone = true;
+    try {
+      fetch(`${API_URL}?ping=1`, { method: "GET", mode: "no-cors" }).catch(() => {});
+    } catch (_) {}
+  }
+
+  async function apiPost(payload, timeoutMs = 25000) {
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const tid = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload),
+        signal: ctrl ? ctrl.signal : undefined,
+      });
+      return await res.json();
+    } finally {
+      if (tid) clearTimeout(tid);
+    }
   }
   const OPT_LETTERS = ["ក", "ខ", "គ", "ឃ"];
 
@@ -1051,6 +1067,7 @@
     switchAuthTab(defaultTab);
     $("#loginError").classList.add("hidden");
     $("#regError").classList.add("hidden");
+    warmApi();
   }
   function closeAuthModal() {
     $("#authModal").classList.add("hidden");
@@ -1083,33 +1100,37 @@
       const btn = e.target.querySelector("button[type='submit']");
 
       if (IS_CLOUD) {
+        const origText = btn.textContent;
         btn.disabled = true;
+        btn.textContent = "កំពុងចូលគណនី...";
         err.classList.add("hidden");
         try {
           const res = await apiPost({ action: "login", username, password });
           if (!res.ok) {
             err.textContent = res.error || "ចូលគណនីមិនបានជោគជ័យទេ។";
             err.classList.remove("hidden");
-            btn.disabled = false;
             return;
           }
           setSession(res.user, res.token);
-          await syncProfileAndHistoryFromCloud();
           const pending = state.pendingCategory;
           closeAuthModal();
           e.target.reset();
-          btn.disabled = false;
-          showToast(`សូមស្វាគមន៍ ${res.user.name}! (Google Sheet)`);
+          showToast(`សូមស្វាគមន៍ ${res.user.name}!`);
           if (pending === "map_open" && hasPerm("tests")) navigate("map");
           else if (pending && hasPerm("tests")) openQuizSetup(pending);
           else {
             const nextView = hasPerm(state.view) ? state.view : (firstAllowedSection() || "guide");
             navigate(nextView);
           }
-        } catch (_) {
-          err.textContent = "មិនអាចភ្ជាប់ទៅ Google Sheet API បានទេ។ សូមពិនិត្យអ៊ីនធឺណិត ឬ API_URL។";
+          syncProfileAndHistoryFromCloud();
+        } catch (ex) {
+          err.textContent = ex && ex.name === "AbortError"
+            ? "ការភ្ជាប់ប្រើពេលយូរពេក។ សូមព្យាយាមម្ដងទៀត។"
+            : "មិនអាចភ្ជាប់ទៅ Google Sheet API បានទេ។ សូមពិនិត្យអ៊ីនធឺណិត ឬ API_URL។";
           err.classList.remove("hidden");
+        } finally {
           btn.disabled = false;
+          btn.textContent = origText;
         }
         return;
       }
@@ -1152,14 +1173,15 @@
       }
 
       if (IS_CLOUD) {
+        const origText = btn.textContent;
         btn.disabled = true;
+        btn.textContent = "កំពុងបង្កើតគណនី...";
         err.classList.add("hidden");
         try {
           const res = await apiPost({ action: "register", name, username, password, target });
           if (!res.ok) {
             err.textContent = res.error || "បង្កើតគណនីមិនបានជោគជ័យទេ។";
             err.classList.remove("hidden");
-            btn.disabled = false;
             return;
           }
           setSession(res.user, res.token);
@@ -1167,14 +1189,18 @@
           const pending = state.pendingCategory;
           closeAuthModal();
           e.target.reset();
-          btn.disabled = false;
-          showToast(`បង្កើតគណនីលើ Google Sheet ជោគជ័យ!`);
-          if (pending) openQuizSetup(pending);
+          showToast("បង្កើតគណនីជោគជ័យ!");
+          if (pending === "map_open" && hasPerm("tests")) navigate("map");
+          else if (pending && hasPerm("tests")) openQuizSetup(pending);
           else navigate(state.view);
-        } catch (_) {
-          err.textContent = "មិនអាចភ្ជាប់ទៅ Google Sheet API បានទេ។ សូមពិនិត្យអ៊ីនធឺណិត ឬ API_URL។";
+        } catch (ex) {
+          err.textContent = ex && ex.name === "AbortError"
+            ? "ការភ្ជាប់ប្រើពេលយូរពេក។ សូមព្យាយាមម្ដងទៀត។"
+            : "មិនអាចភ្ជាប់ទៅ Google Sheet API បានទេ។ សូមពិនិត្យអ៊ីនធឺណិត ឬ API_URL។";
           err.classList.remove("hidden");
+        } finally {
           btn.disabled = false;
+          btn.textContent = origText;
         }
         return;
       }

@@ -247,6 +247,17 @@ function rowToPerms(row) {
   return perms;
 }
 
+function getSheetsFast() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const users = ss.getSheetByName(SHEET_USERS);
+  const history = ss.getSheetByName(SHEET_HISTORY);
+  const sessions = ss.getSheetByName(SHEET_SESSIONS);
+  if (users && history && sessions) {
+    return { users, history, sessions };
+  }
+  return getOrCreateSheets();
+}
+
 function getOrCreateSheets() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
 
@@ -261,14 +272,20 @@ function getOrCreateSheets() {
     const oldJ = String(users.getRange(1, 10).getValue() || "").trim().toLowerCase();
     const lastRow = users.getLastRow();
     if (oldJ === "permissions" && lastRow >= 2) {
-      for (let r = 2; r <= lastRow; r++) {
-        const raw = String(users.getRange(r, 10).getValue() || "").toLowerCase();
-        const st = String(users.getRange(r, 7).getValue() || "").toLowerCase();
-        if (st === "active") users.getRange(r, 7).setValue("សកម្ម");
-        if (st === "disabled") users.getRange(r, 7).setValue("ផ្អាក");
+      const migRange = users.getRange(2, 7, lastRow - 1, 7);
+      const migVals = migRange.getValues();
+      for (let r = 0; r < migVals.length; r++) {
+        const st = String(migVals[r][0] || "").toLowerCase();
+        if (st === "active") migVals[r][0] = "សកម្ម";
+        if (st === "disabled") migVals[r][0] = "ផ្អាក";
+        const raw = String(migVals[r][3] || "").toLowerCase();
         const has = (k) => (!raw || raw.indexOf(k) !== -1) ? "បើក" : "បិទ";
-        users.getRange(r, 10, 1, 4).setValues([[has("guide"), has("lessons"), has("tests"), has("history")]]);
+        migVals[r][3] = has("guide");
+        migVals[r][4] = has("lessons");
+        migVals[r][5] = has("tests");
+        migVals[r][6] = has("history");
       }
+      migRange.setValues(migVals);
     }
     // Migrate old column N (ថ្ងៃផុតកំណត់) -> O (ថ្ងៃផុតកំណត់ ស្វ័យប្រវត្តិ)
     const oldN = String(users.getRange(1, 14).getValue() || "").trim();
@@ -278,22 +295,23 @@ function getOrCreateSheets() {
       users.getRange(2, 14, lastRow - 1, 1).setValue("មិនកំណត់");
     }
     users.getRange(1, 1, 1, USER_HEADERS.length).setValues([USER_HEADERS]);
-    // Fill defaults for any existing blank status/perm/duration cells
+    // Batch-fill defaults for any existing blank status/perm/duration/role cells (2 RPCs total)
     if (lastRow >= 2) {
-      for (let r = 2; r <= lastRow; r++) {
-        const st = String(users.getRange(r, 7).getValue() || "").trim();
-        if (st === "active" || st === "") users.getRange(r, 7).setValue("សកម្ម");
-        if (st === "disabled") users.getRange(r, 7).setValue("ផ្អាក");
-        const pVals = users.getRange(r, 10, 1, 4).getValues()[0];
-        const nextP = pVals.map(v => String(v || "").trim() === "" ? "បើក" : v);
-        users.getRange(r, 10, 1, 4).setValues([nextP]);
-        if (String(users.getRange(r, 14).getValue() || "").trim() === "") {
-          users.getRange(r, 14).setValue("មិនកំណត់");
+      const allRange = users.getRange(2, 1, lastRow - 1, USER_HEADERS.length);
+      const allVals = allRange.getValues();
+      let dirty = false;
+      for (let r = 0; r < allVals.length; r++) {
+        const row = allVals[r];
+        const st = String(row[6] || "").trim();
+        if (st === "active" || st === "") { row[6] = "សកម្ម"; dirty = true; }
+        else if (st === "disabled") { row[6] = "ផ្អាក"; dirty = true; }
+        for (let c = 9; c <= 12; c++) {
+          if (String(row[c] || "").trim() === "") { row[c] = "បើក"; dirty = true; }
         }
-        if (String(users.getRange(r, 16).getValue() || "").trim() === "") {
-          users.getRange(r, 16).setValue("អ្នកប្រើ");
-        }
+        if (String(row[13] || "").trim() === "") { row[13] = "មិនកំណត់"; dirty = true; }
+        if (String(row[15] || "").trim() === "") { row[15] = "អ្នកប្រើ"; dirty = true; }
       }
+      if (dirty) allRange.setValues(allVals);
     }
   }
   applyDropdowns(users);
@@ -340,33 +358,55 @@ function newId(prefix) {
   return prefix + "_" + Date.now().toString(36) + "_" + Utilities.getUuid().slice(0, 8);
 }
 
-function createSession(sessionsSheet, userId) {
+function createSession(sessionsSheet, userId, nowIso) {
   const token = Utilities.getUuid() + "-" + Utilities.getUuid().slice(0, 12);
-  sessionsSheet.appendRow([token, userId, new Date().toISOString()]);
+  sessionsSheet.appendRow([token, userId, nowIso || new Date().toISOString()]);
+  try {
+    CacheService.getScriptCache().put("sess_" + token, String(userId), 300);
+  } catch (_) {}
   return token;
 }
 
 function verifySession(sessionsSheet, token) {
   if (!token) return null;
-  const rows = sessionsSheet.getDataRange().getValues();
-  for (let i = rows.length - 1; i >= 1; i--) {
-    if (rows[i][0] === token) return String(rows[i][1]);
+  try {
+    const cached = CacheService.getScriptCache().get("sess_" + token);
+    if (cached) return String(cached);
+  } catch (_) {}
+  const lastS = sessionsSheet.getLastRow();
+  if (lastS < 2) return null;
+  const rows = sessionsSheet.getRange(2, 1, lastS - 1, 2).getValues();
+  for (let i = rows.length - 1; i >= 0; i--) {
+    if (rows[i][0] === token) {
+      const uid = String(rows[i][1]);
+      try { CacheService.getScriptCache().put("sess_" + token, uid, 300); } catch (_) {}
+      return uid;
+    }
   }
   return null;
 }
 
-function doGet() {
-  getOrCreateSheets();
-  return jsonOut({ ok: true, service: "MCS-MoEYS 2026 Quiz API (Khmer Sheet)", time: new Date().toISOString() });
+function doGet(e) {
+  if (e && e.parameter && e.parameter.ping === "1") {
+    return jsonOut({ ok: true, pong: true });
+  }
+  getSheetsFast();
+  return jsonOut({ ok: true, service: "MCS-MoEYS Quiz API (Khmer Sheet)", time: new Date().toISOString() });
 }
 
 function doPost(e) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  let body = {};
   try {
-    const body = JSON.parse((e && e.postData && e.postData.contents) || "{}");
-    const action = body.action || "";
-    const { users, history, sessions } = getOrCreateSheets();
+    body = JSON.parse((e && e.postData && e.postData.contents) || "{}");
+  } catch (_) {
+    return jsonOut({ ok: false, error: "Invalid JSON payload." });
+  }
+  const action = body.action || "";
+  const needsLock = (action === "register" || action === "saveHistory" || action === "clearHistory" || action === "logout");
+  const lock = needsLock ? LockService.getScriptLock() : null;
+  if (lock) lock.waitLock(10000);
+  try {
+    const { users, history, sessions } = getSheetsFast();
 
     if (action === "register") {
       const name = String(body.name || "").trim();
@@ -381,10 +421,14 @@ function doPost(e) {
       if (username === MASTER_USERNAME) {
         return jsonOut({ ok: false, error: "ឈ្មោះគណនីនេះត្រូវបានបម្រុងទុកសម្រាប់គណនីមេ។ សូមជ្រើសឈ្មោះផ្សេង។" });
       }
-      const uRows = users.getDataRange().getValues();
-      for (let i = 1; i < uRows.length; i++) {
-        if (String(uRows[i][2]).toLowerCase() === username) {
-          return jsonOut({ ok: false, error: "ឈ្មោះគណនីនេះមានអ្នកប្រើរួចហើយ។ សូមជ្រើសឈ្មោះផ្សេង។" });
+      // Fast duplicate check: read ONLY column C (Username) instead of all 16 columns
+      const lastU = users.getLastRow();
+      if (lastU >= 2) {
+        const unames = users.getRange(2, 3, lastU - 1, 1).getValues();
+        for (let i = 0; i < unames.length; i++) {
+          if (String(unames[i][0]).trim().toLowerCase() === username) {
+            return jsonOut({ ok: false, error: "ឈ្មោះគណនីនេះមានអ្នកប្រើរួចហើយ។ សូមជ្រើសឈ្មោះផ្សេង។" });
+          }
         }
       }
 
@@ -395,8 +439,15 @@ function doPost(e) {
 
       const trialDate = calcExpiryFromDuration("២ ថ្ងៃ");
       const trialExp = parseExpiry(trialDate);
-      users.appendRow([userId, name, username, hash, salt, target, "សកម្ម", now, now, "បើក", "បើក", "បើក", "បើក", "២ ថ្ងៃ", trialDate, "អ្នកប្រើ"]);
-      const token = createSession(sessions, userId);
+      const nextRow = Math.max(lastU + 1, 2);
+      if (nextRow > users.getMaxRows()) {
+        users.insertRowsAfter(users.getMaxRows(), 100);
+      }
+      users.getRange(nextRow, 1, 1, USER_HEADERS.length).setValues([[
+        userId, name, username, hash, salt, target, "សកម្ម", now, now,
+        "បើក", "បើក", "បើក", "បើក", "២ ថ្ងៃ", trialDate, "អ្នកប្រើ"
+      ]]);
+      const token = createSession(sessions, userId, now);
 
       return jsonOut({
         ok: true,
@@ -586,10 +637,14 @@ function doPost(e) {
     }
 
     if (action === "logout") {
-      const sRows = sessions.getDataRange().getValues();
-      for (let i = sRows.length - 1; i >= 1; i--) {
-        if (String(sRows[i][0]) === String(body.token)) {
-          sessions.deleteRow(i + 1);
+      try { CacheService.getScriptCache().remove("sess_" + String(body.token)); } catch (_) {}
+      const lastS = sessions.getLastRow();
+      if (lastS >= 2) {
+        const sRows = sessions.getRange(2, 1, lastS - 1, 1).getValues();
+        for (let i = sRows.length - 1; i >= 0; i--) {
+          if (String(sRows[i][0]) === String(body.token)) {
+            sessions.deleteRow(i + 2);
+          }
         }
       }
       return jsonOut({ ok: true });
@@ -599,6 +654,6 @@ function doPost(e) {
   } catch (err) {
     return jsonOut({ ok: false, error: String(err && err.message || err) });
   } finally {
-    lock.releaseLock();
+    if (lock) lock.releaseLock();
   }
 }
